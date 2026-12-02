@@ -26,6 +26,7 @@ Todo funciona en el navegador, sin conexión a internet y sin librerías externa
 ```
 index.html                                  La aplicación (un solo archivo)
 plantillas/Plantilla_captura_sociometrica.xlsx   Plantilla de captura vacía
+plantillas/Plantilla_captura_sociometrica_GoogleSheets.xlsx   Plantilla de captura para usar en Google Sheets
 plantillas/Ejemplo_captura_sociometrica.xlsx     La misma plantilla con datos ficticios
 plantillas/Plantilla_informe_sociometrico.docx   Estructura del informe y test modelo
 guia/Guia_de_uso_Sociograma_APA.pptx       Presentación con la guía de uso (Excel o QualCoder)

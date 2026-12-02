@@ -184,6 +184,7 @@
       </div>
       <div class="btn-row">
         <a class="btn btn-light" href="plantillas/Plantilla_captura_sociometrica.xlsx" download>Plantilla Excel</a>
+        <a class="btn btn-light" href="plantillas/Plantilla_captura_sociometrica_GoogleSheets.xlsx" download>Para Google Sheets</a>
         <a class="btn btn-light" href="plantillas/Plantilla_informe_sociometrico.docx" download>Plantilla de informe</a>
       </div>
       <details style="margin-top:6px;">
@@ -643,12 +644,23 @@ function listaY(items) {
 function normaliza(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
-function idBase(raw) {
-  const limpio = String(raw == null ? '' : raw).trim();
-  const sinExt = limpio.replace(/\.(pdf|docx?|txt|odt|rtf|mp3|mp4|wav|m4a)$/i, '').replace(/\.\d+$/, '').trim();
-  const m = sinExt.match(/^([A-Za-zÁÉÍÓÚÑáéíóúñ0-9_-]{1,10})(?:[\s._-]+.+)$/);
-  return (m ? m[1] : sinExt).toUpperCase();
+// --- identifiers: any text, kept as typed, matched ignoring case and extra spaces ---
+function idTexto(raw) {
+  return raw == null ? '' : String(raw).replace(/\s+/g, ' ').trim();
 }
+function idBase(raw) {
+  return idTexto(raw).replace(/\.(pdf|docx?|txt|odt|rtf|mp3|mp4|wav|m4a)$/i, '').trim();
+}
+function claveId(id) { return idTexto(id).toLocaleLowerCase('es'); }
+function buscarParticipante(lista, id) { const k = claveId(id); return lista.find(p => claveId(p.id) === k); }
+// shrink a node label to fit; very long ones go under the node
+function etiquetaNodo(id, base, maxW) {
+  const w = tw(id, `bold ${base}px ${FONT_SANS}`);
+  if (w <= maxW) return { size: base, fuera: false };
+  const size = base * maxW / w;
+  return size >= 8 ? { size, fuera: false } : { size: Math.max(9, base - 1), fuera: true };
+}
+const HALO = 'paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round"';
 function compararIds(a, b) { return a.localeCompare(b, 'es', { numeric: true }); }
 function toast(msg, ms = 2600) {
   const t = document.getElementById('toast');
@@ -1297,7 +1309,9 @@ function figElecciones() {
     g += `<g class="node" data-fig="elecciones" data-id="${esc(p.id)}" transform="translate(${q.x}, ${q.y})">
       <title>${esc(p.id)}. Positivas recibidas ${p.recPosN}, negativas recibidas ${p.recNegN}</title>
       ${shapeSVG(p.forma, r, 1.7)}
-      <text dy="${tri ? r * 0.18 : -1}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${fCode}" font-weight="700" fill="#000">${esc(p.id)}</text>
+      ${(et => et.fuera
+        ? `<text dy="${r + et.size + 3}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${et.size}" font-weight="700" fill="#000" ${HALO}>${esc(p.id)}</text>`
+        : `<text dy="${tri ? r * 0.18 : -1}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${et.size}" font-weight="700" fill="#000">${esc(p.id)}</text>`)(etiquetaNodo(p.id, fCode, r * (tri ? 1.3 : 1.75)))}
       <text dy="${tri ? r * 0.18 + fCode : fCode - 1}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${fCode - 2.5}" font-weight="700">${sub.join(' ')}</text>
     </g>`;
   });
@@ -1526,7 +1540,9 @@ function figRing(fig) {
     g += `<g class="node" data-fig="${fig}" data-id="${esc(p.id)}" transform="translate(${q.x}, ${q.y})">
       <title>${esc(p.id)}. ${met.label}, ${met.f(p)}</title>
       ${shapeSVG(p.forma, 15, 1.3)}
-      <text dy="${p.forma === 1 ? 7 : 4}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${p.id.length > 3 ? 9.5 : 10.5}" font-weight="700" fill="#000">${esc(p.id)}</text>
+      ${(et => et.fuera
+        ? `<text dy="${15 + et.size + 2}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${et.size}" font-weight="700" fill="#000" ${HALO}>${esc(p.id)}</text>`
+        : `<text dy="${p.forma === 1 ? 7 : 4}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${et.size}" font-weight="700" fill="#000">${esc(p.id)}</text>`)(etiquetaNodo(p.id, p.id.length > 3 ? 9.5 : 10.5, p.forma === 1 ? 20 : 26))}
     </g>`;
   });
   const graf = `<svg class="graf" data-fig="${fig}" x="0" y="0" width="560" height="530" viewBox="0 0 560 530">${g}</svg>`;
@@ -1846,6 +1862,7 @@ function renderDatos() {
     <p class="sub">Usa identificadores (P1, P2, A, B...) en lugar de nombres para proteger la identidad de las personas. Marca "Respondió" si la persona contestó el test, aunque no haya elegido a nadie.</p>
     <div class="inline-controls">
       <label style="margin:0;">Agregar</label><input type="number" id="inNPart" value="${parts.length ? 1 : 8}" min="1" max="200" style="width:70px;">
+      <label style="margin:0;">como</label><select id="inTipoId" onchange="document.getElementById('inPref').value = this.value === 'letras' ? '' : 'P'"><option value="num">P1, P2, P3...</option><option value="letras">A, B, C...</option></select>
       <label style="margin:0;">con el prefijo</label><input type="text" id="inPref" value="P" style="width:60px;">
       <button class="btn-sm" onclick="agregarParticipantes()">Agregar participantes</button>
       <button class="btn-sm" onclick="formaTodos(0)">Todos ${esc(etiquetaForma(0))}</button>
@@ -1922,12 +1939,14 @@ function renderDatos() {
 
 function agregarParticipantes() {
   const n = Math.max(1, Math.min(200, parseInt(document.getElementById('inNPart').value, 10) || 1));
-  const pref = (document.getElementById('inPref').value || 'P').trim();
-  const existentes = new Set(state.participantes.map(p => p.id));
+  const letras = document.getElementById('inTipoId').value === 'letras';
+  const pref = idTexto(document.getElementById('inPref').value);
+  const existentes = new Set(state.participantes.map(p => claveId(p.id)));
+  const letra = k => { let t = ''; while (k > 0) { k--; t = String.fromCharCode(65 + (k % 26)) + t; k = Math.floor(k / 26); } return t; };
   let k = 1, added = 0;
   while (added < n) {
-    const id = (pref + k).toUpperCase();
-    if (!existentes.has(id)) { state.participantes.push({ id, forma: 0, respondio: false }); existentes.add(id); added++; }
+    const id = letras ? pref + letra(k) : (pref || 'P') + k;
+    if (!existentes.has(claveId(id))) { state.participantes.push({ id, forma: 0, respondio: false }); existentes.add(claveId(id)); added++; }
     k++;
   }
   render();
@@ -1951,9 +1970,9 @@ function setRespondio(i, v) {
 }
 function renombrarParticipante(i, nuevo) {
   const viejo = state.participantes[i].id;
-  nuevo = String(nuevo || '').trim().toUpperCase();
+  nuevo = idTexto(nuevo);
   if (!nuevo || nuevo === viejo) { render(); return; }
-  if (state.participantes.some(p => p.id === nuevo)) { toast(`Ya existe el identificador ${nuevo}.`); render(); return; }
+  if (state.participantes.some((p, j) => j !== i && claveId(p.id) === claveId(nuevo))) { toast(`Ya existe el identificador ${nuevo}.`); render(); return; }
   state.participantes[i].id = nuevo;
   Object.values(state.respuestas).forEach(r => {
     if (r[viejo]) { r[nuevo] = r[viejo]; delete r[viejo]; }
@@ -2056,14 +2075,14 @@ function renderGuia() {
   <h2>Cómo usar esta herramienta</h2>
   <ol>
     <li><b>Aplica el test sociométrico.</b> Cada pregunta (criterio) pide nombrar hasta tres personas en orden de preferencia. Hay criterios positivos (con quién sí) y negativos (con quién no). La plantilla de informe trae un test modelo.</li>
-    <li><b>Asigna identificadores.</b> Sustituye los nombres por identificadores (P1, P2...) antes de capturar. Guarda la lista de correspondencias aparte y fuera de este proyecto.</li>
+    <li><b>Asigna identificadores.</b> Sustituye los nombres por identificadores (P1, P2... o A, B...) antes de capturar. Guarda la lista de correspondencias aparte y fuera de este proyecto.</li>
     <li><b>Captura las respuestas</b> en la pestaña Datos, o llena la plantilla de Excel y ábrela aquí. Si ya tienes una matriz hecha en Excel, ATLAS.ti o QualCoder, impórtala desde "Importar una matriz ya hecha".</li>
     <li><b>Elige qué analizar</b> en el panel lateral, un criterio a la vez (por ejemplo, Alianzas) o todos juntos.</li>
     <li><b>Revisa la matriz y los sociogramas.</b> Ajusta número, título y nota; arrastra los nodos si se encima algo y descarga cada figura en PNG (para Word) o SVG.</li>
     <li><b>Redacta.</b> Después de cada tabla o figura escribe primero el análisis (lo que muestran los datos) y luego la interpretación (qué significa para el grupo, contrastado con la observación y la entrevista).</li>
   </ol>
   <p>Guarda tu avance con "Guardar (.json)". El navegador también recuerda el último proyecto en este equipo.</p>
-  <p>Descargas. <a href="plantillas/Plantilla_captura_sociometrica.xlsx" download>Plantilla de captura (Excel)</a>, <a href="plantillas/Ejemplo_captura_sociometrica.xlsx" download>ejemplo llenado (Excel)</a> y <a href="plantillas/Plantilla_informe_sociometrico.docx" download>plantilla del informe con test modelo (Word)</a>. </p>
+  <p>Descargas. <a href="plantillas/Plantilla_captura_sociometrica.xlsx" download>Plantilla de captura (Excel)</a>, <a href="plantillas/Plantilla_captura_sociometrica_GoogleSheets.xlsx" download>versión para Google Sheets</a>, <a href="plantillas/Ejemplo_captura_sociometrica.xlsx" download>ejemplo llenado (Excel)</a> y <a href="plantillas/Plantilla_informe_sociometrico.docx" download>plantilla del informe con test modelo (Word)</a>. </p>
   <p>Caso ficticio completo (el mismo que abre "Cargar ejemplo"). Tests llenados <a href="ejemplos/1_tests_sociometricos_llenados/Test_01_P1_llenado.docx" download>P1</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_02_P2_llenado.docx" download>P2</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_03_P3_llenado.docx" download>P3</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_04_P4_llenado.docx" download>P4</a> y <a href="ejemplos/1_tests_sociometricos_llenados/Test_05_P5_llenado.docx" download>P5</a>; <a href="ejemplos/2_identificadores/Tabla_de_correspondencia_CONFIDENCIAL.xlsx" download>tabla de correspondencia</a>; <a href="ejemplos/3_captura/Captura_sociometrica_llenada.xlsx" download>captura llenada</a>; <a href="ejemplos/4_concentrados/Tablas_concentradas.xlsx" download>tablas concentradas</a>.</p>
 
   <h2>¿Y la entrevista semiestructurada?</h2>
@@ -2089,7 +2108,8 @@ function renderGuia() {
   <p>Cada persona se ubica en un aro según cuántas elecciones (o rechazos) recibe, del centro (4 o más) hacia afuera (0). En el de mutualidades se dibujan solo las elecciones recíprocas; en el de rechazos, quién rechaza a quién; en el de incongruencias, los pares en que una persona elige a otra y esta la rechaza.</p>
 
   <h2>Formatos de importación</h2>
-  <p><b>Plantilla de Excel.</b> Hojas Participantes, Criterios y Respuestas. En Respuestas cada fila es una persona en un criterio, con sus elecciones en las columnas Elección 1, Elección 2 y Elección 3. Los identificadores y las respuestas van uno debajo de otro desde la fila 2, sin dejar filas vacías.</p>
+  <p><b>Plantilla de Excel.</b> Hojas Participantes, Criterios y Respuestas. En Respuestas cada fila es una persona en un criterio, con sus elecciones en las columnas Elección 1, Elección 2 y Elección 3. Los identificadores y las respuestas van uno debajo de otro desde la fila 2, sin dejar filas vacías. El identificador puede ser P1, A, E-03 o cualquier clave corta; la página respeta cómo se escribió y no distingue mayúsculas de minúsculas al relacionar las respuestas. Si cambias un identificador en la pestaña Datos, se actualizan todas sus elecciones y con "Datos a Excel" descargas el archivo ya corregido.</p>
+  <p><b>Google Sheets.</b> Usa la versión para Google Sheets. Súbela a Drive, ábrela con Hojas de cálculo de Google y, al terminar, descárgala en Archivo > Descargar > Microsoft Excel (.xlsx) para abrirla en la página.</p>
   <p><b>Matriz clásica.</b> Primera fila con los identificadores de las personas elegidas, primera columna con quien elige, y números en las celdas. Un archivo por criterio.</p>
   <p><b>Tabla Código-Documento (ATLAS.ti, QualCoder).</b> Las columnas son los documentos (quien responde) y las filas, los códigos (persona mencionada). Elige "Las columnas" al importar. Si la hoja se llama Counts, se usa esa.</p>
 
@@ -2223,8 +2243,8 @@ function importarPlantilla(wb, archivo = 'plantilla') {
     const iF = columnaIdx(hd, 'grupo', 'forma', 'genero', 'sexo');
     const iR = columnaIdx(hd, 'contesto', 'respondio');
     fp.slice(1).forEach(r => {
-      const id = String(r[iC >= 0 ? iC : 0] || '').trim().toUpperCase();
-      if (!id || nuevo.participantes.some(p => p.id === id)) return;
+      const id = idTexto(r[iC >= 0 ? iC : 0]);
+      if (!id || buscarParticipante(nuevo.participantes, id)) return;
       let forma = 0;
       const fv = iF >= 0 ? String(r[iF] || '').trim() : '';
       if (fv) {
@@ -2268,22 +2288,26 @@ function importarPlantilla(wb, archivo = 'plantilla') {
       if (m2) iVal[parseInt(m2[1], 10) - 1] = i;
     });
     const asegurar = id => {
-      if (!nuevo.participantes.some(p => p.id === id)) { nuevo.participantes.push({ id, forma: 0, respondio: false }); avisos.push(`${id} no estaba en Participantes y se agregó.`); }
+      const p = buscarParticipante(nuevo.participantes, id);
+      if (p) return p.id;
+      nuevo.participantes.push({ id, forma: 0, respondio: false });
+      avisos.push(`${id} no estaba en Participantes y se agregó.`);
+      return id;
     };
     fr.slice(1).forEach((r, ri) => {
       const cn = String(r[iCr] || '').trim();
-      const e = String(r[iE] || '').trim().toUpperCase();
+      let e = idTexto(r[iE]);
       if (!cn || !e) return;
       let c = nuevo.criterios.find(x => normaliza(x.nombre) === normaliza(cn));
       if (!c) { c = { id: 'c' + (nuevo.criterios.length + 1), nombre: cn, tipo: 'pos', max: 3, pregunta: '', categoria: '' }; nuevo.criterios.push(c); avisos.push(`El criterio "${cn}" no estaba en Criterios; se agregó como positivo.`); }
-      asegurar(e);
+      e = asegurar(e);
       const lista = [];
       iElec.forEach((col, k) => {
         if (col == null) return;
-        const d = String(r[col] || '').trim().toUpperCase();
+        let d = idTexto(r[col]);
         if (!d) { lista[k] = null; return; }
-        if (d === e) { avisos.push(`Fila ${ri + 2}, ${e} se eligió a sí mismo; se ignoró.`); return; }
-        asegurar(d);
+        if (claveId(d) === claveId(e)) { avisos.push(`Fila ${ri + 2}, ${e} se eligió a sí mismo; se ignoró.`); return; }
+        d = asegurar(d);
         const vRaw = iVal[k] != null ? r[iVal[k]] : '';
         const v = vRaw === '' || vRaw == null || isNaN(Number(vRaw)) ? null : Number(vRaw);
         lista[k] = { d, v };
@@ -2369,29 +2393,29 @@ async function importarMatrices(files) {
     state.criterios.push(c);
     const resp = {};
     const asegurar = (id, resp1) => {
-      let p = state.participantes.find(x => x.id === id);
+      let p = buscarParticipante(state.participantes, id);
       if (!p) { p = { id, forma: 0, respondio: false }; state.participantes.push(p); }
       if (resp1) p.respondio = true;
+      return p.id;
     };
-    const head = filas[0].slice(1).map(idBase);
+    const head = filas[0].slice(1).map(idBase).map(id => (id ? asegurar(id, false) : ''));
     const añadir = (e, d, v) => {
-      if (!e || !d || e === d || !(v > 0)) return;
+      if (!e || !d || claveId(e) === claveId(d) || !(v > 0)) return;
       (resp[e] = resp[e] || []).push({ d, v });
     };
     if (orient === 'columnas') {
       head.forEach(e => { if (e) asegurar(e, true); });
       filas.slice(1).forEach(f => {
-        const d = idBase(f[0]);
+        let d = idBase(f[0]);
         if (!d) return;
-        asegurar(d, false);
+        d = asegurar(d, false);
         head.forEach((e, i) => añadir(e, d, parseFloat(f[i + 1]) || 0));
       });
     } else {
-      head.forEach(d => { if (d) asegurar(d, false); });
       filas.slice(1).forEach(f => {
-        const e = idBase(f[0]);
+        let e = idBase(f[0]);
         if (!e) return;
-        asegurar(e, true);
+        e = asegurar(e, true);
         head.forEach((d, i) => añadir(e, d, parseFloat(f[i + 1]) || 0));
       });
     }
