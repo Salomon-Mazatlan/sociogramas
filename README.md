@@ -29,6 +29,8 @@ vendor/xlsx.full.min.js                     Copia local de SheetJS, por si la CD
 plantillas/Plantilla_captura_sociometrica.xlsx   Plantilla de captura vacía
 plantillas/Ejemplo_captura_sociometrica.xlsx     La misma plantilla con datos ficticios
 plantillas/Plantilla_informe_sociometrico.docx   Estructura del informe y test modelo
+guia/Guia_de_uso_Sociograma_APA.pptx       Presentación con la guía de uso (Excel o QualCoder)
+ejemplos/                                   Caso ficticio completo, del test llenado a las figuras (ver ejemplos/LEEME.md)
 .nojekyll                                   Indica a GitHub Pages que publique los archivos tal cual
 ```
 

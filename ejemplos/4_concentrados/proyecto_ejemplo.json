@@ -1,0 +1,446 @@
+{
+ "version": 7,
+ "participantes": [
+  {
+   "id": "P1",
+   "forma": 0,
+   "respondio": true
+  },
+  {
+   "id": "P2",
+   "forma": 1,
+   "respondio": true
+  },
+  {
+   "id": "P3",
+   "forma": 0,
+   "respondio": true
+  },
+  {
+   "id": "P4",
+   "forma": 1,
+   "respondio": true
+  },
+  {
+   "id": "P5",
+   "forma": 0,
+   "respondio": true
+  },
+  {
+   "id": "P6",
+   "forma": 1,
+   "respondio": false
+  }
+ ],
+ "criterios": [
+  {
+   "id": "c1",
+   "nombre": "Comunicación",
+   "tipo": "pos",
+   "max": 3,
+   "pregunta": "¿A quiénes elegirías para intercambiar información y coordinarte al realizar una tarea?",
+   "categoria": "Comunicación"
+  },
+  {
+   "id": "c2",
+   "nombre": "Atmósfera grupal",
+   "tipo": "pos",
+   "max": 3,
+   "pregunta": "¿Con quiénes preferirías trabajar para sentirte en un ambiente de confianza y respeto?",
+   "categoria": "Atmósfera grupal"
+  },
+  {
+   "id": "c3",
+   "nombre": "Alianzas",
+   "tipo": "pos",
+   "max": 3,
+   "pregunta": "¿A quiénes elegirías para formar un equipo cuando necesitas colaborar de manera cercana?",
+   "categoria": "Alianzas"
+  },
+  {
+   "id": "c4",
+   "nombre": "Liderazgo",
+   "tipo": "pos",
+   "max": 3,
+   "pregunta": "¿A quiénes elegirías para coordinar una actividad del grupo?",
+   "categoria": "Alianzas"
+  },
+  {
+   "id": "c5",
+   "nombre": "Conflictos",
+   "tipo": "neg",
+   "max": 3,
+   "pregunta": "¿Con quiénes consideras que sería más difícil llegar a acuerdos en una actividad conjunta?",
+   "categoria": "Conflictos"
+  },
+  {
+   "id": "c6",
+   "nombre": "Rechazo",
+   "tipo": "neg",
+   "max": 3,
+   "pregunta": "¿Con quiénes preferirías no trabajar en una actividad conjunta?",
+   "categoria": "Rechazo"
+  }
+ ],
+ "respuestas": {
+  "c1": {
+   "P1": [
+    {
+     "d": "P3",
+     "v": null
+    },
+    {
+     "d": "P2",
+     "v": null
+    },
+    {
+     "d": "P5",
+     "v": null
+    }
+   ],
+   "P2": [
+    {
+     "d": "P1",
+     "v": null
+    },
+    {
+     "d": "P6",
+     "v": null
+    }
+   ],
+   "P3": [
+    {
+     "d": "P1",
+     "v": null
+    },
+    {
+     "d": "P5",
+     "v": null
+    },
+    {
+     "d": "P2",
+     "v": null
+    }
+   ],
+   "P4": [
+    {
+     "d": "P2",
+     "v": null
+    },
+    {
+     "d": "P1",
+     "v": null
+    }
+   ],
+   "P5": [
+    {
+     "d": "P3",
+     "v": null
+    },
+    {
+     "d": "P1",
+     "v": null
+    }
+   ]
+  },
+  "c2": {
+   "P1": [
+    {
+     "d": "P5",
+     "v": null
+    },
+    {
+     "d": "P3",
+     "v": null
+    }
+   ],
+   "P2": [
+    {
+     "d": "P6",
+     "v": null
+    },
+    {
+     "d": "P1",
+     "v": null
+    }
+   ],
+   "P3": [
+    {
+     "d": "P5",
+     "v": null
+    },
+    {
+     "d": "P1",
+     "v": null
+    }
+   ],
+   "P4": [
+    {
+     "d": "P2",
+     "v": null
+    }
+   ],
+   "P5": [
+    {
+     "d": "P1",
+     "v": null
+    },
+    {
+     "d": "P3",
+     "v": null
+    },
+    {
+     "d": "P6",
+     "v": null
+    }
+   ]
+  },
+  "c3": {
+   "P1": [
+    {
+     "d": "P3",
+     "v": null
+    },
+    {
+     "d": "P5",
+     "v": null
+    },
+    {
+     "d": "P2",
+     "v": null
+    }
+   ],
+   "P2": [
+    {
+     "d": "P6",
+     "v": null
+    },
+    {
+     "d": "P1",
+     "v": null
+    }
+   ],
+   "P3": [
+    {
+     "d": "P1",
+     "v": null
+    },
+    {
+     "d": "P5",
+     "v": null
+    }
+   ],
+   "P4": [
+    {
+     "d": "P2",
+     "v": null
+    },
+    {
+     "d": "P3",
+     "v": null
+    }
+   ],
+   "P5": [
+    {
+     "d": "P3",
+     "v": null
+    },
+    {
+     "d": "P1",
+     "v": null
+    }
+   ]
+  },
+  "c4": {
+   "P1": [
+    {
+     "d": "P2",
+     "v": null
+    },
+    {
+     "d": "P3",
+     "v": null
+    }
+   ],
+   "P2": [
+    {
+     "d": "P1",
+     "v": null
+    },
+    {
+     "d": "P6",
+     "v": null
+    }
+   ],
+   "P3": [
+    {
+     "d": "P2",
+     "v": null
+    },
+    {
+     "d": "P1",
+     "v": null
+    }
+   ],
+   "P4": [
+    {
+     "d": "P2",
+     "v": null
+    },
+    {
+     "d": "P6",
+     "v": null
+    }
+   ],
+   "P5": [
+    {
+     "d": "P2",
+     "v": null
+    },
+    {
+     "d": "P1",
+     "v": null
+    }
+   ]
+  },
+  "c5": {
+   "P1": [
+    {
+     "d": "P4",
+     "v": null
+    }
+   ],
+   "P2": [
+    {
+     "d": "P4",
+     "v": null
+    }
+   ],
+   "P3": [
+    {
+     "d": "P4",
+     "v": null
+    },
+    {
+     "d": "P6",
+     "v": null
+    }
+   ],
+   "P4": [
+    {
+     "d": "P3",
+     "v": null
+    }
+   ]
+  },
+  "c6": {
+   "P1": [
+    {
+     "d": "P4",
+     "v": null
+    }
+   ],
+   "P2": [
+    {
+     "d": "P4",
+     "v": null
+    }
+   ],
+   "P3": [
+    {
+     "d": "P6",
+     "v": null
+    }
+   ],
+   "P4": [
+    {
+     "d": "P3",
+     "v": null
+    },
+    {
+     "d": "P5",
+     "v": null
+    }
+   ],
+   "P5": [
+    {
+     "d": "P4",
+     "v": null
+    }
+   ]
+  }
+ },
+ "pos": {
+  "elecciones": {},
+  "mutualidades": {},
+  "rechazos": {},
+  "incongruencias": {}
+ },
+ "ajustes": {
+  "alcance": "todos",
+  "ponderacion": "orden",
+  "etiquetas": [
+   "Mujer",
+   "Hombre",
+   "Sin especificar"
+  ],
+  "leg": {
+   "forma": true,
+   "pos": true,
+   "neg": true,
+   "extra": true
+  },
+  "incluirTextos": true,
+  "celda": "valor",
+  "soloRespondientes": false,
+  "totalesMatriz": true,
+  "acomodo": "centro",
+  "filtroFlechas": "ambas",
+  "valoresFlechas": true,
+  "flechasSimples": false,
+  "flechasRechazo": true,
+  "metrica": {
+   "mutualidades": "recPos",
+   "rechazos": "recNeg",
+   "incongruencias": "recPos"
+  }
+ },
+ "figuras": {
+  "matriz": {
+   "num": "Tabla 1",
+   "titulo": "Matriz sociométrica de elecciones positivas y negativas",
+   "nota": "",
+   "notaManual": false
+  },
+  "elecciones": {
+   "num": "Figura 1",
+   "titulo": "Sociograma de elecciones positivas y negativas",
+   "nota": "",
+   "notaManual": false
+  },
+  "mutualidades": {
+   "num": "Figura 2",
+   "titulo": "Sociograma de mutualidades y posición sociométrica por aros",
+   "nota": "",
+   "notaManual": false
+  },
+  "rechazos": {
+   "num": "Figura 3",
+   "titulo": "Sociograma de rechazos y posición sociométrica por aros",
+   "nota": "",
+   "notaManual": false
+  },
+  "incongruencias": {
+   "num": "Figura 4",
+   "titulo": "Sociograma de incongruencias",
+   "nota": "",
+   "notaManual": false
+  },
+  "indices": {
+   "num": "Tabla 2",
+   "titulo": "Índices sociométricos por participante",
+   "nota": "",
+   "notaManual": false
+  }
+ }
+}

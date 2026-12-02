@@ -1084,14 +1084,14 @@ function layoutRings(fig, reset) {
   parts.forEach(p => { vecinos[p.id] = new Set(); });
   edgesRing(fig).forEach(([a, b]) => { if (vecinos[a] && vecinos[b]) { vecinos[a].add(b); vecinos[b].add(a); } });
   const ang = {};
-  RINGS.forEach(ring => {
+  RINGS.forEach((ring, ringIdx) => {
     const lista = parts.filter(p => ringOf(fig, p) === ring);
     if (!lista.length) return;
     const pref = lista.map(p => {
       const vs = [...vecinos[p.id]].filter(v => ang[v] != null);
       if (!vs.length) return { p, a: null };
       const sx = vs.reduce((s, v) => s + Math.cos(ang[v]), 0), sy = vs.reduce((s, v) => s + Math.sin(ang[v]), 0);
-      return { p, a: Math.atan2(sy, sx) + 0.32 };
+      return { p, a: Math.atan2(sy, sx) + (ringIdx % 2 ? -0.55 : 0.55) };
     });
     const con = pref.filter(x => x.a != null).sort((x, y) => x.a - y.a);
     const sin = pref.filter(x => x.a == null);
@@ -1105,27 +1105,34 @@ function layoutRings(fig, reset) {
     const orden = con.concat(sinOrd);
     const n = orden.length;
     const b = B[ring];
-    const offset = con.length ? con[0].a : -Math.PI / 2 + 0.35;
+    const offset = con.length ? con[0].a : Math.PI * 0.6 + ringIdx * 2.4;
     const rMid = ring === '4+' ? (n === 1 ? 0 : Math.max(20, b.rMax - 22)) : (b.rMin + b.rMax) / 2;
     const cap = Math.floor((2 * Math.PI * rMid) / 38);
+    // without anchors, keep linked neighbours close and spread the rest
+    const pasos = orden.map(() => (2 * Math.PI) / n);
+    if (!con.length && n > 1 && ring !== '4+') {
+      const enlazado = orden.map((x, i) => i < n - 1 && vecinos[x.p.id].has(orden[i + 1].p.id));
+      const nCortos = enlazado.filter(Boolean).length;
+      if (nCortos) {
+        const corto = Math.min(Math.max(0.8, 60 / Math.max(rMid, 1)), (2 * Math.PI) / n);
+        const largo = (2 * Math.PI - nCortos * corto) / (n - nCortos);
+        enlazado.forEach((e, i) => { pasos[i] = e ? corto : largo; });
+      }
+    }
+    let acum = 0;
     orden.forEach((x, i) => {
-      const a = offset + (2 * Math.PI * i) / n;
+      const a = offset + acum;
+      acum += pasos[i];
       let rr = rMid;
       if (ring !== '4+' && n > cap) rr = i % 2 === 0 ? b.rMin + 16 : b.rMax - 16;
       ang[x.p.id] = a;
       store[x.p.id] = { x: CX + rr * Math.cos(a), y: CY + rr * Math.sin(a) };
     });
   });
-  const labels = RINGS.map(r => ({ x: CX, y: CY - B[r].rMax }));
   const dmin = 38;
   for (let it = 0; it < 100; it++) {
     for (let i = 0; i < parts.length; i++) {
       const a = parts[i], p1 = store[a.id];
-      labels.forEach(l => {
-        const dx = p1.x - l.x, dy = p1.y - l.y;
-        const d = Math.hypot(dx, dy) || 1;
-        if (d < 30) { p1.x += (dx / d) * (30 - d) + (dx === 0 ? 3 : 0); p1.y += (dy / d) * (30 - d); constrainRing(p1, ringOf(fig, a), B); }
-      });
       for (let j = i + 1; j < parts.length; j++) {
         const bb = parts[j], p2 = store[bb.id];
         const dx = p2.x - p1.x, dy = p2.y - p1.y;
@@ -1140,6 +1147,32 @@ function layoutRings(fig, reset) {
       }
     }
   }
+}
+
+function distSegmento(px, py, a, b) {
+  const vx = b.x - a.x, vy = b.y - a.y;
+  const L = vx * vx + vy * vy || 1;
+  const k = Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / L));
+  return Math.hypot(px - (a.x + k * vx), py - (a.y + k * vy));
+}
+
+// put ring labels on the ray that stays clearest of nodes and lines
+function anguloEtiquetas(fig, B) {
+  const store = state.pos[fig];
+  const nodos = calc.lista.map(p => store[p.id]).filter(Boolean);
+  const lineas = edgesRing(fig).map(([a, b]) => [store[a], store[b]]).filter(([a, b]) => a && b);
+  let mejor = -Math.PI / 2, mejorScore = -1;
+  for (let k = 0; k < 24; k++) {
+    const ang = -Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12);
+    let score = Infinity;
+    RINGS.forEach(r => {
+      const x = CX + B[r].rMax * Math.cos(ang), y = CY + B[r].rMax * Math.sin(ang);
+      nodos.forEach(n => { score = Math.min(score, Math.hypot(n.x - x, n.y - y) - 16); });
+      lineas.forEach(([a, b]) => { score = Math.min(score, distSegmento(x, y, a, b) + 6); });
+    });
+    if (score > mejorScore + 4) { mejorScore = score; mejor = ang; }
+  }
+  return mejor;
 }
 
 function arrowLine(p1, p2, opts) {
@@ -1199,8 +1232,9 @@ function figRing(fig) {
       g += arrowLine(b, a, { color: '#dc2626', width: 2, dash: '6,3', end: `${fig}-re`, bend: 13 });
     });
   }
+  const angEt = anguloEtiquetas(fig, B);
   ['0', '1', '2', '3', '4+'].map(t => [t, B[t].rMax]).forEach(([t, r]) => {
-    g += `<g transform="translate(${CX}, ${CY - r})"><rect x="-14" y="-9" width="28" height="18" rx="9" fill="#fff" stroke="#1e3a8a" stroke-width="1.2"/><text dy="4" text-anchor="middle" font-family="${FONT_SANS}" font-size="11.5" font-weight="700" fill="#000">${t}</text></g>`;
+    g += `<g transform="translate(${CX + r * Math.cos(angEt)}, ${CY + r * Math.sin(angEt)})"><rect x="-14" y="-9" width="28" height="18" rx="9" fill="#fff" stroke="#1e3a8a" stroke-width="1.2"/><text dy="4" text-anchor="middle" font-family="${FONT_SANS}" font-size="11.5" font-weight="700" fill="#000">${t}</text></g>`;
   });
   const met = METRICAS[state.ajustes.metrica[fig]];
   calc.lista.forEach(p => {
@@ -1362,7 +1396,7 @@ function borradorAnalisis() {
     a += ` Se registraron ${g.totNeg} rechazos`;
     if (rech.length) a += `; ${listaY(rech)} ${rech.length > 1 ? 'concentran' : 'concentra'} el mayor número (${g.maxNeg})`;
     a += '.';
-    if (calc.mutNeg.length) a += ` Hay rechazo mutuo entre ${calc.mutNeg.map(m => m.join(' y ')).join(', ')}.`;
+    if (calc.mutNeg.length) a += calc.mutNeg.length === 1 ? ` Hay rechazo mutuo entre ${calc.mutNeg[0].join(' y ')}.` : ` Hay ${calc.mutNeg.length} pares con rechazo mutuo (${calc.mutNeg.map(m => m.join('-')).join(', ')}).`;
   }
   if (calc.incong.length) a += ` Se observan ${calc.incong.length} incongruencia${calc.incong.length > 1 ? 's' : ''} (${calc.incong.map(x => `${x.elige}-${x.rechaza}`).join(', ')}).`;
   parr.push('Análisis. ' + a);
@@ -1504,6 +1538,15 @@ function renderDatos() {
   const formaOpts = sel => [0, 1, 2].map(i => `<option value="${i}" ${sel === i ? 'selected' : ''}>${esc(etiquetaForma(i))}</option>`).join('');
 
   let h = '';
+  if (!parts.length && !crits.length) {
+    h += `<div class="card"><h2>Para empezar</h2>
+      <p class="sub">Elige una de estas formas.</p>
+      <ul class="sub" style="margin:0 0 4px 18px;padding:0;">
+        <li>Captura aquí. Agrega participantes (A) y criterios (B) y luego anota las respuestas (C).</li>
+        <li>Llena la plantilla de Excel (botón "Plantilla Excel") y ábrela con "Abrir plantilla o proyecto".</li>
+        <li>Para ver cómo funciona, usa "Cargar ejemplo", un caso ficticio de seis personas.</li>
+      </ul></div>`;
+  }
   h += `<div class="card"><h2><span class="num">A</span> Participantes</h2>
     <p class="sub">Usa códigos (P1, P2, A, B...) en lugar de nombres para proteger la identidad de las personas. Marca "Respondió" si la persona contestó el test, aunque no haya elegido a nadie.</p>
     <div class="inline-controls">
@@ -1725,7 +1768,8 @@ function renderGuia() {
     <li><b>Redacta.</b> Después de cada tabla o figura escribe primero el análisis (lo que muestran los datos) y luego la interpretación (qué significa para el grupo, contrastado con la observación y la entrevista).</li>
   </ol>
   <p>Guarda tu avance con "Guardar (.json)". El navegador también recuerda el último proyecto en este equipo.</p>
-  <p>Descargas. <a href="plantillas/Plantilla_captura_sociometrica.xlsx" download>Plantilla de captura (Excel)</a>, <a href="plantillas/Ejemplo_captura_sociometrica.xlsx" download>ejemplo llenado (Excel)</a> y <a href="plantillas/Plantilla_informe_sociometrico.docx" download>plantilla del informe con test modelo (Word)</a>.</p>
+  <p>Descargas. <a href="plantillas/Plantilla_captura_sociometrica.xlsx" download>Plantilla de captura (Excel)</a>, <a href="plantillas/Ejemplo_captura_sociometrica.xlsx" download>ejemplo llenado (Excel)</a> y <a href="plantillas/Plantilla_informe_sociometrico.docx" download>plantilla del informe con test modelo (Word)</a>. </p>
+  <p>Caso ficticio completo (el mismo que abre "Cargar ejemplo"). Tests llenados <a href="ejemplos/1_instrumentos_llenados/Test_01_P1_llenado.docx" download>P1</a>, <a href="ejemplos/1_instrumentos_llenados/Test_02_P2_llenado.docx" download>P2</a>, <a href="ejemplos/1_instrumentos_llenados/Test_03_P3_llenado.docx" download>P3</a>, <a href="ejemplos/1_instrumentos_llenados/Test_04_P4_llenado.docx" download>P4</a> y <a href="ejemplos/1_instrumentos_llenados/Test_05_P5_llenado.docx" download>P5</a>; <a href="ejemplos/2_codificacion/Tabla_de_correspondencia_CONFIDENCIAL.xlsx" download>tabla de correspondencia</a>; <a href="ejemplos/3_captura/Captura_sociometrica_llenada.xlsx" download>captura llenada</a>; <a href="ejemplos/4_concentrados/Tablas_concentradas.xlsx" download>tablas concentradas</a>.</p>
 
   <h2>La matriz sociométrica</h2>
   <p>Es un cuadro de doble entrada. Las filas registran las elecciones que emite cada persona y las columnas, las que recibe (Rojas y Vivas i Elias, 2009). Sumando una columna se sabe cuántas veces fue elegida una persona; leyendo su fila, a quiénes eligió.</p>
@@ -2095,6 +2139,25 @@ function exportarTablasExcel() {
   mat.push([]);
   mat.push([descripcionAlcance() + ' ' + descripcionPonderacion()]);
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mat), 'Matriz');
+  // one matrix per criterion with received totals
+  const usados = new Set(['Matriz']);
+  state.criterios.forEach(c => {
+    const r = state.respuestas[c.id] || {};
+    const val = {};
+    Object.keys(r).forEach(e => (r[e] || []).forEach((it, idx) => { if (it && it.d && it.d !== e) val[e + '\t' + it.d] = pesoEleccion(c, it, idx); }));
+    const m = [[`${c.nombre} (${c.tipo === 'pos' ? 'positivo' : 'negativo'}). Quien elige \\ Elegido`].concat(ids, ['Emitidas'])];
+    ids.forEach(a => {
+      const fila = ids.map(b => (a === b ? '-' : (val[a + '\t' + b] || '')));
+      m.push([a].concat(fila, [fila.filter(v => v !== '' && v !== '-').length]));
+    });
+    m.push(['Recibidas'].concat(ids.map(b => ids.filter(a => val[a + '\t' + b]).length)));
+    m.push(['Puntaje'].concat(ids.map(b => ids.reduce((s2, a) => s2 + (val[a + '\t' + b] || 0), 0))));
+    let nombre = ('M_' + c.nombre).replace(/[\\/?*\[\]:]/g, '').slice(0, 31);
+    let k = 2;
+    while (usados.has(nombre)) nombre = nombre.slice(0, 28) + '_' + k++;
+    usados.add(nombre);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(m), nombre);
+  });
   const ind = [['Participante', 'Forma', 'Respondió', 'Elecciones + recibidas', 'Puntaje +', 'Rechazos recibidos', 'Puntaje -', 'Elecciones + emitidas', 'Rechazos emitidos', 'Mutualidades +', 'Rechazos mutuos', 'Incongruencias', 'Alcance', 'Aro (+)', 'Aro (-)', 'Tipología']];
   calc.lista.forEach(p => ind.push([p.id, etiquetaForma(p.forma), p.respondio ? 'Sí' : 'No', p.recPosN, p.recPosPts, p.recNegN, p.recNegPts, p.emiPosN, p.emiNegN, p.mutPos, p.mutNeg, p.inc, p.alcance, aroDe(p.recPosN), aroDe(p.recNegN), p.tipos.join(', ')]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ind), 'Indices');
@@ -2117,37 +2180,45 @@ function exportarTablasExcel() {
   XLSX.writeFile(wb, 'tablas_sociometricas.xlsx');
 }
 
-// --- example (fictional data) ---
+// --- example (fictional case, same as the files in ejemplos/) ---
 function cargarEjemplo() {
   if (state.participantes.length && !confirm('¿Reemplazar el proyecto actual por el ejemplo?')) return;
   const s = estadoBase();
-  const formas = [0, 0, 1, 0, 1, 0, 1, 0, 0, 1];
-  for (let i = 1; i <= 10; i++) s.participantes.push({ id: 'P' + i, forma: formas[i - 1], respondio: i <= 8 });
+  [['P1', 0, true], ['P2', 1, true], ['P3', 0, true], ['P4', 1, true], ['P5', 0, true], ['P6', 1, false]].forEach(([id, forma, resp]) => s.participantes.push({ id, forma, respondio: resp }));
   s.criterios = [
-    { id: 'c1', nombre: 'Alianzas', tipo: 'pos', max: 3, categoria: 'Alianzas', pregunta: '¿A quiénes elegirías para formar un equipo cuando necesitas colaborar de manera cercana?' },
-    { id: 'c2', nombre: 'Liderazgo', tipo: 'pos', max: 3, categoria: 'Alianzas', pregunta: '¿A quiénes elegirías para coordinar una actividad del grupo?' },
-    { id: 'c3', nombre: 'Rechazo', tipo: 'neg', max: 2, categoria: 'Rechazo', pregunta: '¿Con quiénes preferirías no trabajar en una actividad conjunta?' }
+    { id: 'c1', nombre: 'Comunicación', tipo: 'pos', max: 3, categoria: 'Comunicación', pregunta: '¿A quiénes elegirías para intercambiar información y coordinarte al realizar una tarea?' },
+    { id: 'c2', nombre: 'Atmósfera grupal', tipo: 'pos', max: 3, categoria: 'Atmósfera grupal', pregunta: '¿Con quiénes preferirías trabajar para sentirte en un ambiente de confianza y respeto?' },
+    { id: 'c3', nombre: 'Alianzas', tipo: 'pos', max: 3, categoria: 'Alianzas', pregunta: '¿A quiénes elegirías para formar un equipo cuando necesitas colaborar de manera cercana?' },
+    { id: 'c4', nombre: 'Liderazgo', tipo: 'pos', max: 3, categoria: 'Alianzas', pregunta: '¿A quiénes elegirías para coordinar una actividad del grupo?' },
+    { id: 'c5', nombre: 'Conflictos', tipo: 'neg', max: 3, categoria: 'Conflictos', pregunta: '¿Con quiénes consideras que sería más difícil llegar a acuerdos en una actividad conjunta?' },
+    { id: 'c6', nombre: 'Rechazo', tipo: 'neg', max: 3, categoria: 'Rechazo', pregunta: '¿Con quiénes preferirías no trabajar en una actividad conjunta?' }
   ];
   const datos = {
-    c1: { P1: 'P2 P3 P5', P2: 'P1 P3 P4', P3: 'P1 P7 P2', P4: 'P2 P6', P5: 'P3 P1 P6', P6: 'P2 P1', P7: 'P3 P8 P1', P8: 'P7 P4' },
-    c2: { P1: 'P2 P7', P2: 'P7 P1', P3: 'P2 P7 P1', P4: 'P2 P7', P5: 'P2 P3', P6: 'P7 P2', P7: 'P2 P1', P8: 'P7 P2 P4' },
-    c3: { P1: 'P8 P10', P2: 'P9', P3: 'P8 P4', P4: 'P8 P10', P5: 'P10 P9', P6: 'P8', P7: 'P10', P8: 'P3 P5' }
+    c1: { P1: 'P3 P2 P5', P2: 'P1 P6', P3: 'P1 P5 P2', P4: 'P2 P1', P5: 'P3 P1' },
+    c2: { P1: 'P5 P3', P2: 'P6 P1', P3: 'P5 P1', P4: 'P2', P5: 'P1 P3 P6' },
+    c3: { P1: 'P3 P5 P2', P2: 'P6 P1', P3: 'P1 P5', P4: 'P2 P3', P5: 'P3 P1' },
+    c4: { P1: 'P2 P3', P2: 'P1 P6', P3: 'P2 P1', P4: 'P2 P6', P5: 'P2 P1' },
+    c5: { P1: 'P4', P2: 'P4', P3: 'P4 P6', P4: 'P3', P5: '' },
+    c6: { P1: 'P4', P2: 'P4', P3: 'P6', P4: 'P3 P5', P5: 'P4' }
   };
   Object.keys(datos).forEach(c => {
     s.respuestas[c] = {};
-    Object.keys(datos[c]).forEach(e => { s.respuestas[c][e] = datos[c][e].split(' ').map(d => ({ d, v: null })); });
+    Object.keys(datos[c]).forEach(e => {
+      const l = datos[c][e].split(' ').filter(Boolean).map(d => ({ d, v: null }));
+      if (l.length) s.respuestas[c][e] = l;
+    });
   });
   state = s;
   critCaptura = null;
   render();
-  toast('Ejemplo cargado (datos ficticios).');
+  toast('Ejemplo cargado (caso ficticio del comedor comunitario).');
 }
 
 // --- init ---
 window.addEventListener('DOMContentLoaded', () => {
   const guardado = leerLocal();
   state = guardado ? fusionarEstado(estadoBase(), guardado) : estadoBase();
-  if (!guardado) { cargarEjemplo(); } else { render(); }
+  render();
   configurarArrastre();
   document.getElementById('inAbrir').addEventListener('change', async e => {
     const f = e.target.files[0];
