@@ -111,6 +111,8 @@
   .grid-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
   .grid-table th { text-align: left; background: #eef2f7; padding: 5px 6px; border-bottom: 1px solid var(--border); font-weight: 700; white-space: nowrap; }
   .grid-table td { padding: 3px 6px; border-bottom: 1px solid #eef2f7; vertical-align: middle; }
+  .grid-table tr.fila-oculta td { background: #f1f5f9; color: #94a3b8; }
+  .grid-table tr.fila-oculta input, .grid-table tr.fila-oculta select { opacity: 0.6; }
   .grid-table input[type="text"], .grid-table input[type="number"], .grid-table select { margin: 0; }
   .grid-table tr.row-off td { color: #94a3b8; }
   .grid-table select.dup { border-color: #dc2626; background: #fef2f2; }
@@ -710,12 +712,14 @@ function pesoEleccion(crit, item, idx) {
 
 function criteriosEnAlcance() {
   const a = state.ajustes.alcance;
-  if (a === 'todos') return state.criterios;
-  if (a === 'todos-pos') return state.criterios.filter(c => c.tipo === 'pos');
-  if (a === 'todos-neg') return state.criterios.filter(c => c.tipo === 'neg');
-  const c = state.criterios.find(x => x.id === a);
-  return c ? [c] : state.criterios;
+  const vis = state.criterios.filter(c => !c.oculto);
+  if (a === 'todos') return vis;
+  if (a === 'todos-pos') return vis.filter(c => c.tipo === 'pos');
+  if (a === 'todos-neg') return vis.filter(c => c.tipo === 'neg');
+  const c = vis.find(x => x.id === a);
+  return c ? [c] : vis;
 }
+function ocultos() { return state.participantes.filter(p => p.oculto).map(p => p.id); }
 
 function respondio(p) {
   if (p.respondio) return true;
@@ -723,7 +727,7 @@ function respondio(p) {
 }
 
 function compute() {
-  const parts = state.participantes;
+  const parts = state.participantes.filter(p => !p.oculto);
   const ids = parts.map(p => p.id);
   const idSet = new Set(ids);
   const crits = criteriosEnAlcance();
@@ -846,15 +850,17 @@ function aroDe(n) { return n >= 4 ? '4+' : String(Math.max(0, n)); }
 function descripcionAlcance() {
   const crits = criteriosEnAlcance();
   const a = state.ajustes.alcance;
-  if (!crits.length) return 'No hay criterios registrados.';
+  const oc = ocultos();
+  const exc = oc.length ? ` Se excluye del análisis a ${listaY(oc)}.` : '';
+  if (!crits.length) return (state.criterios.length ? 'Todos los criterios están ocultos.' : 'No hay criterios registrados.') + exc;
   if (crits.length === 1) {
     const c = crits[0];
-    return `Se analiza el criterio "${c.nombre}" (${c.tipo === 'pos' ? 'elección positiva' : 'elección negativa o rechazo'}).`;
+    return `Se analiza el criterio "${c.nombre}" (${c.tipo === 'pos' ? 'elección positiva' : 'elección negativa o rechazo'}).${exc}`;
   }
   const nombres = listaY(crits.map(c => `"${c.nombre}"`));
-  if (a === 'todos-pos') return `Se suman los criterios positivos ${nombres}.`;
-  if (a === 'todos-neg') return `Se suman los criterios negativos ${nombres}.`;
-  return `Se suman los criterios ${nombres}.`;
+  if (a === 'todos-pos') return `Se suman los criterios positivos ${nombres}.${exc}`;
+  if (a === 'todos-neg') return `Se suman los criterios negativos ${nombres}.${exc}`;
+  return `Se suman los criterios ${nombres}.${exc}`;
 }
 function descripcionPonderacion() {
   const crits = criteriosEnAlcance();
@@ -928,9 +934,10 @@ function legendItems(tipo) {
   const L = state.ajustes.leg;
   const items = [];
   if (L.forma) {
-    const usadas = [0, 1, 2].filter(i => state.participantes.some(p => (p.forma || 0) === i));
+    const vis = state.participantes.filter(p => !p.oculto);
+    const usadas = [0, 1, 2].filter(i => vis.some(p => (p.forma || 0) === i));
     usadas.forEach(i => {
-      const n = state.participantes.filter(p => (p.forma || 0) === i).length;
+      const n = vis.filter(p => (p.forma || 0) === i).length;
       items.push({ k: 'forma', forma: i, txt: `${etiquetaForma(i)} (${n})` });
     });
   }
@@ -1192,7 +1199,7 @@ function figMatriz() {
 
 // --- arrows sociogram ---
 function dimsElecciones() {
-  const n = state.participantes.length;
+  const n = state.participantes.filter(p => !p.oculto).length;
   const big = n > 14;
   return { W: big ? 780 : 640, H: big ? 600 : 480, r: Math.max(17, Math.min(28, 34 - n * 0.55)) };
 }
@@ -1729,10 +1736,11 @@ function renderTabs() {
 function renderSidebar() {
   const A = state.ajustes;
   const sel = document.getElementById('selAlcance');
-  const hayPos = state.criterios.some(c => c.tipo === 'pos'), hayNeg = state.criterios.some(c => c.tipo === 'neg');
+  const visCrit = state.criterios.filter(c => !c.oculto);
+  const hayPos = visCrit.some(c => c.tipo === 'pos'), hayNeg = visCrit.some(c => c.tipo === 'neg');
   let opts = `<option value="todos">Todos los criterios</option>`;
   if (hayPos && hayNeg) opts += `<option value="todos-pos">Todos los positivos</option><option value="todos-neg">Todos los negativos</option>`;
-  opts += state.criterios.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} (${c.tipo === 'pos' ? '+' : '−'})</option>`).join('');
+  opts += visCrit.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} (${c.tipo === 'pos' ? '+' : '−'})</option>`).join('');
   sel.innerHTML = opts;
   if (![...sel.options].some(o => o.value === A.alcance)) A.alcance = 'todos';
   sel.value = A.alcance;
@@ -1881,18 +1889,20 @@ function renderDatos() {
       <button class="btn-sm" onclick="agregarParticipantes()">Agregar participantes</button>
       <button class="btn-sm" onclick="formaTodos(0)">Todos ${esc(etiquetaForma(0))}</button>
       <button class="btn-sm" onclick="formaTodos(1)">Todos ${esc(etiquetaForma(1))}</button>
+      ${parts.some(p => p.oculto) ? `<button class="btn-sm" onclick="mostrarTodos('participantes')">Mostrar todos</button>` : ''}
       ${parts.length ? `<button class="btn-sm danger" onclick="borrarParticipantes()">Quitar todos</button>` : ''}
     </div>`;
+  if (parts.some(p => p.oculto)) h += `<div class="warn">${esc(listaY(ocultos()))} ${ocultos().length === 1 ? 'está oculto' : 'están ocultos'}. No entran en la matriz, las figuras ni los índices, ni como quien elige ni como persona elegida. Sus respuestas se conservan; usa "Mostrar" para volver a incluirlos.</div>`;
   if (parts.length) {
     h += `<div style="max-height:320px;overflow:auto;"><table class="grid-table"><thead><tr><th>#</th><th>Identificador</th><th>Forma</th><th>Respondió</th><th>Elecciones recibidas</th><th></th></tr></thead><tbody>`;
     parts.forEach((p, i) => {
       const P = calc.P[p.id];
-      h += `<tr><td>${i + 1}</td>
+      h += `<tr class="${p.oculto ? 'fila-oculta' : ''}"><td>${i + 1}</td>
         <td><input type="text" value="${esc(p.id)}" style="width:110px;" onchange="renombrarParticipante(${i}, this.value)"></td>
         <td><select style="width:150px;" onchange="setForma(${i}, this.value)">${formaOpts(p.forma || 0)}</select></td>
         <td><input type="checkbox" ${respondio(p) ? 'checked' : ''} onchange="setRespondio(${i}, this.checked)"></td>
-        <td>${calc.tienePos ? `<span class="tag pos">+${P.recPosN}</span> ` : ''}${calc.tieneNeg ? `<span class="tag neg">−${P.recNegN}</span>` : ''}</td>
-        <td><button class="btn-sm danger" onclick="quitarParticipante(${i})">Quitar</button></td></tr>`;
+        <td>${!P ? '<span class="tip">Oculto</span>' : `${calc.tienePos ? `<span class="tag pos">+${P.recPosN}</span> ` : ''}${calc.tieneNeg ? `<span class="tag neg">−${P.recNegN}</span>` : ''}`}</td>
+        <td style="white-space:nowrap;"><button class="btn-sm" onclick="ocultarParticipante(${i})">${p.oculto ? 'Mostrar' : 'Ocultar'}</button> <button class="btn-sm danger" onclick="quitarParticipante(${i})">Quitar</button></td></tr>`;
     });
     h += `</tbody></table></div>`;
   }
@@ -1903,18 +1913,20 @@ function renderDatos() {
     <div class="inline-controls">
       <button class="btn-sm" onclick="agregarCriterio()">Agregar criterio</button>
       <button class="btn-sm" onclick="cargarCriteriosModelo()">Agregar los criterios del test modelo</button>
+      ${crits.some(c => c.oculto) ? `<button class="btn-sm" onclick="mostrarTodos('criterios')">Mostrar todos</button>` : ''}
     </div>`;
+  if (crits.some(c => c.oculto)) h += `<div class="warn">${crits.filter(c => c.oculto).length === 1 ? 'El criterio' : 'Los criterios'} ${esc(listaY(crits.filter(c => c.oculto).map(c => '"' + c.nombre + '"')))} ${crits.filter(c => c.oculto).length === 1 ? 'está oculto' : 'están ocultos'}. No se suman en el análisis aunque elijas "Todos los criterios". Sus respuestas se conservan.</div>`;
   if (crits.length) {
     h += `<table class="grid-table"><thead><tr><th>Criterio</th><th>Tipo</th><th>Máx.</th><th>Pregunta del test</th><th>Respuestas</th><th></th></tr></thead><tbody>`;
     crits.forEach((c, i) => {
       const n = Object.values(state.respuestas[c.id] || {}).filter(l => (l || []).some(it => it && it.d)).length;
-      h += `<tr>
+      h += `<tr class="${c.oculto ? 'fila-oculta' : ''}">
         <td><input type="text" value="${esc(c.nombre)}" style="width:150px;" onchange="setCriterio(${i}, 'nombre', this.value)"></td>
         <td><select style="width:120px;" onchange="setCriterio(${i}, 'tipo', this.value)"><option value="pos" ${c.tipo === 'pos' ? 'selected' : ''}>Positivo (+)</option><option value="neg" ${c.tipo === 'neg' ? 'selected' : ''}>Negativo (−)</option></select></td>
         <td><input type="number" min="1" max="10" value="${c.max || 3}" style="width:56px;" onchange="setCriterio(${i}, 'max', this.value)"></td>
         <td><input type="text" value="${esc(c.pregunta || '')}" onchange="setCriterio(${i}, 'pregunta', this.value)"></td>
         <td>${n}</td>
-        <td><button class="btn-sm danger" onclick="quitarCriterio(${i})">Quitar</button></td></tr>`;
+        <td style="white-space:nowrap;"><button class="btn-sm" onclick="ocultarCriterio(${i})">${c.oculto ? 'Mostrar' : 'Ocultar'}</button> <button class="btn-sm danger" onclick="quitarCriterio(${i})">Quitar</button></td></tr>`;
     });
     h += `</tbody></table>`;
   }
@@ -1929,7 +1941,7 @@ function renderDatos() {
   const c = crits.find(x => x.id === critCaptura);
   const max = Math.max(1, Math.min(10, parseInt(c.max, 10) || 3));
   h += `<p class="sub">Elige el criterio y anota, para cada persona, a quién nombró en orden de preferencia. Es lo mismo que transcribir el cuestionario en papel.</p>`;
-  h += `<div class="pills">${crits.map(x => `<button class="pill ${x.tipo} ${x.id === critCaptura ? 'active' : ''}" onclick="critCaptura='${x.id}'; renderDatos();">${esc(x.nombre)} ${x.tipo === 'pos' ? '+' : '−'}</button>`).join('')}</div>`;
+  h += `<div class="pills">${crits.map(x => `<button class="pill ${x.tipo} ${x.id === critCaptura ? 'active' : ''}" onclick="critCaptura='${x.id}'; renderDatos();"${x.oculto ? ' style="opacity:0.5;text-decoration:line-through;" title="Criterio oculto"' : ''}>${esc(x.nombre)} ${x.tipo === 'pos' ? '+' : '−'}</button>`).join('')}</div>`;
   if (c.pregunta) h += `<p class="sub"><b>Pregunta.</b> ${esc(c.pregunta)}</p>`;
   const hayFijos = Object.values(state.respuestas[c.id] || {}).some(l => (l || []).some(it => it && it.v != null));
   if (hayFijos) h += `<div class="warn">Este criterio viene de una matriz importada con valores propios. Si cambias una fila, esa fila pasará a valorarse por orden de preferencia.</div>`;
@@ -1939,7 +1951,7 @@ function renderDatos() {
   parts.forEach((p, i) => {
     const lista = (state.respuestas[c.id] || {})[p.id] || [];
     const elegidos = lista.map(it => it && it.d).filter(Boolean);
-    h += `<tr class="${respondio(p) ? '' : 'row-off'}"><td><b>${esc(p.id)}</b></td>`;
+    h += `<tr class="${respondio(p) ? '' : 'row-off'} ${p.oculto ? 'fila-oculta' : ''}"><td><b>${esc(p.id)}</b>${p.oculto ? ' <span class="tip">(oculto)</span>' : ''}</td>`;
     for (let k = 0; k < max; k++) {
       const actual = lista[k] && lista[k].d ? lista[k].d : '';
       const dup = actual && elegidos.filter(x => x === actual).length > 1;
@@ -1995,6 +2007,18 @@ function renombrarParticipante(i, nuevo) {
   Object.values(state.pos).forEach(st => { if (st[viejo]) { st[nuevo] = st[viejo]; delete st[viejo]; } });
   render();
 }
+function ocultarParticipante(i) {
+  const p = state.participantes[i];
+  if (!p.oculto && state.participantes.filter(q => !q.oculto).length <= 1) { toast('Debe quedar al menos una persona visible.'); return; }
+  p.oculto = !p.oculto;
+  render();
+}
+function ocultarCriterio(i) {
+  const c = state.criterios[i];
+  c.oculto = !c.oculto;
+  render();
+}
+function mostrarTodos(que) { state[que].forEach(x => { delete x.oculto; }); render(); }
 async function quitarParticipante(i) {
   const id = state.participantes[i].id;
   if (!(await preguntar(`¿Quitar a ${id} y todas las elecciones que emitió o recibió?`))) return;
@@ -2095,6 +2119,7 @@ function renderGuia() {
     <li><b>Revisa la matriz y los sociogramas.</b> Ajusta número, título y nota; arrastra los nodos si se encima algo y descarga cada figura en PNG (para Word) o SVG.</li>
     <li><b>Redacta.</b> Después de cada tabla o figura escribe primero el análisis (lo que muestran los datos) y luego la interpretación (qué significa para el grupo, contrastado con la observación y la entrevista).</li>
   </ol>
+  <p><b>Ocultar en lugar de quitar.</b> En la pestaña Datos, "Ocultar" saca a una persona o un criterio del análisis sin borrar sus respuestas. Sirve para filtros más finos, por ejemplo ver solo a un subgrupo o dejar fuera una pregunta. La nota de cada figura indica a quién se excluyó. "Mostrar" lo vuelve a incluir.</p>
   <p>Guarda tu avance con "Guardar (.json)". El navegador también recuerda el último proyecto en este equipo.</p>
   <p>Descargas. <a href="plantillas/Plantilla_captura_sociometrica.xlsx" download>Plantilla de captura (Excel)</a>, <a href="plantillas/Plantilla_captura_sociometrica_GoogleSheets.xlsx" download>versión para Google Sheets</a>, <a href="plantillas/Ejemplo_captura_sociometrica.xlsx" download>ejemplo llenado (Excel)</a> y <a href="plantillas/Plantilla_informe_sociometrico.docx" download>plantilla del informe con test modelo (Word)</a>. </p>
   <p>Caso ficticio completo. Para verlo en la página, descarga la captura llenada o el <a href="ejemplos/4_concentrados/proyecto_ejemplo.json" download>proyecto de ejemplo (.json)</a> y ábrelo con "Abrir plantilla o proyecto". Tests llenados <a href="ejemplos/1_tests_sociometricos_llenados/Test_01_P1_llenado.docx" download>P1</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_02_P2_llenado.docx" download>P2</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_03_P3_llenado.docx" download>P3</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_04_P4_llenado.docx" download>P4</a> y <a href="ejemplos/1_tests_sociometricos_llenados/Test_05_P5_llenado.docx" download>P5</a>; <a href="ejemplos/2_identificadores/Tabla_de_correspondencia_CONFIDENCIAL.xlsx" download>tabla de correspondencia</a>; <a href="ejemplos/3_captura/Captura_sociometrica_llenada.xlsx" download>captura llenada</a>; <a href="ejemplos/4_concentrados/Tablas_concentradas.xlsx" download>tablas concentradas</a>.</p>
