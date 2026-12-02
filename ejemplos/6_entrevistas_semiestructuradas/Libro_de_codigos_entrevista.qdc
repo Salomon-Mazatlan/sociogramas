@@ -1,51 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CodeBook xmlns="urn:QDA-XML:codebook:1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:QDA-XML:codebook:1.0 Codebook.xsd" origin="Sociograma APA (ejemplo ficticio)">
   <Codes>
-    <Code guid="2ceaf03a-7cf7-49a6-a8c4-4c011c779b20" name="Organización grupal" isCodable="false" color="#9F529B">
+    <Code guid="2da73d07-2f94-4db9-a402-3261f176cf83" name="Organización grupal" isCodable="false" color="#9F529B">
       <Description>Categoría de la guía de entrevista.</Description>
-      <Code guid="4dbac1f5-440c-48d6-a158-838f80878b97" name="Distribución de funciones" isCodable="true" color="#9F529B">
+      <Code guid="d23614f9-2c74-41a5-8a49-a8e144728857" name="Distribución de funciones" isCodable="true" color="#9F529B">
         <Description>Cómo se reparten áreas, tareas y horarios.</Description>
       </Code>
-      <Code guid="701b76ae-7d04-46e4-81ad-bb835d645cea" name="Coordinación entre áreas" isCodable="true" color="#9F529B">
+      <Code guid="68ed8807-50c1-4615-9ddc-e0d31be056f8" name="Coordinación entre áreas" isCodable="true" color="#9F529B">
         <Description>Cómo se articulan las áreas y quién hace de enlace.</Description>
       </Code>
     </Code>
-    <Code guid="477ff028-09db-433b-a7e7-deaa7cb6f6a7" name="Participación y comunicación" isCodable="false" color="#1D4ED8">
+    <Code guid="45928b8e-4e08-47bb-9af6-ea3e2fef3fa3" name="Participación y comunicación" isCodable="false" color="#1D4ED8">
       <Description>Categoría de la guía de entrevista.</Description>
-      <Code guid="deef9009-2e9b-4a22-bc52-16e793ada9e6" name="Participación en las tareas" isCodable="true" color="#1D4ED8">
+      <Code guid="c9b3ae68-92a8-483b-9cc6-49eb41aa0b38" name="Participación en las tareas" isCodable="true" color="#1D4ED8">
         <Description>Compromiso, iniciativa o retraimiento en las actividades.</Description>
       </Code>
-      <Code guid="e59315a4-f50c-431b-8eb3-1cdbc5ccafaf" name="Medios de comunicación" isCodable="true" color="#1D4ED8">
+      <Code guid="129403f9-096b-45be-b883-33ee7ff9506d" name="Medios de comunicación" isCodable="true" color="#1D4ED8">
         <Description>Canales formales e informales para compartir información.</Description>
       </Code>
-      <Code guid="b3f0b7f9-81da-463f-860e-f02f537aafe2" name="Fallas de comunicación" isCodable="true" color="#1D4ED8">
+      <Code guid="8d8b996c-b3c6-4d41-a779-df57e4c9881d" name="Fallas de comunicación" isCodable="true" color="#1D4ED8">
         <Description>Información que no llega a tiempo o se pierde.</Description>
       </Code>
     </Code>
-    <Code guid="c2384454-ba20-48b5-9d7f-c6070e0e33e0" name="Interacción y colaboración grupal" isCodable="false" color="#15803D">
+    <Code guid="040a9e53-b03a-4a65-a160-b15bf526f5e7" name="Interacción y colaboración grupal" isCodable="false" color="#15803D">
       <Description>Categoría de la guía de entrevista.</Description>
-      <Code guid="030bf168-41a5-45a0-b9ea-b96f7430bc72" name="Afinidad y alianzas" isCodable="true" color="#15803D">
+      <Code guid="0cf7d995-bf65-48c2-961b-2fe0020156a6" name="Afinidad y alianzas" isCodable="true" color="#15803D">
         <Description>Subgrupos y personas que se buscan para trabajar o convivir.</Description>
       </Code>
-      <Code guid="9f2250f2-ca63-47ad-924b-aa37e0593aae" name="Liderazgo reconocido" isCodable="true" color="#15803D">
+      <Code guid="fad2ee19-35a1-4f14-a87f-2d1e2d16d099" name="Liderazgo reconocido" isCodable="true" color="#15803D">
         <Description>Personas a quienes el grupo sigue o reconoce como guía.</Description>
       </Code>
-      <Code guid="123981cd-802d-4320-a12d-7253a638b3c8" name="Distanciamiento" isCodable="true" color="#15803D">
+      <Code guid="204cd32b-1716-438a-ae33-8903af78ca22" name="Distanciamiento" isCodable="true" color="#15803D">
         <Description>Poca cercanía, aislamiento o retiro de alguien del grupo.</Description>
       </Code>
-      <Code guid="789d7aa4-4e4c-4b09-9d79-8aef9efb9393" name="Factores de colaboración" isCodable="true" color="#15803D">
+      <Code guid="522477c6-7eea-4254-a4b2-a2bf7e0df99a" name="Factores de colaboración" isCodable="true" color="#15803D">
         <Description>Lo que favorece trabajar juntos.</Description>
       </Code>
     </Code>
-    <Code guid="92d64035-a72a-4dc6-9d9d-0770933900cd" name="Acuerdos y desacuerdos" isCodable="false" color="#DC2626">
+    <Code guid="ba5a849e-8542-4222-8a4c-a2740d086a48" name="Acuerdos y desacuerdos" isCodable="false" color="#DC2626">
       <Description>Categoría de la guía de entrevista.</Description>
-      <Code guid="7a49c90d-62a8-4bbf-b0f9-e9ceab0d9a4b" name="Toma de acuerdos" isCodable="true" color="#DC2626">
+      <Code guid="4d398a86-6f40-4e7f-8240-606498df43dc" name="Toma de acuerdos" isCodable="true" color="#DC2626">
         <Description>Espacios y formas de decidir.</Description>
       </Code>
-      <Code guid="ed00befd-67e9-4854-a776-4e5a5da81088" name="Desacuerdos" isCodable="true" color="#DC2626">
+      <Code guid="607984e1-e797-419c-a708-5b549784cca2" name="Desacuerdos" isCodable="true" color="#DC2626">
         <Description>Diferencias, roces o tensiones entre personas o áreas.</Description>
       </Code>
-      <Code guid="afa22ef8-2498-45b9-b3e2-4e5fa5420c20" name="Manejo del conflicto" isCodable="true" color="#DC2626">
+      <Code guid="9ebbffee-2209-4bb0-9533-9a4ca49fe8c8" name="Manejo del conflicto" isCodable="true" color="#DC2626">
         <Description>Cómo se atienden y resuelven las diferencias.</Description>
       </Code>
     </Code>
