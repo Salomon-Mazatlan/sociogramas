@@ -91,8 +91,6 @@
     max-width: 1180px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
   }
   .fig-holder { overflow-x: auto; }
-  .fig-toolbar { display: flex; justify-content: flex-end; gap: 6px; margin: -10px -12px 8px 0; }
-  .fig-toolbar .btn-sm { margin: 0; }
   .fig-holder svg { display: block; max-width: 100%; height: auto; }
   .fig-holder.wide svg { max-width: none; }
   .node { cursor: grab; }
@@ -263,11 +261,11 @@
 
   <main class="workspace" id="workspace">
     <section class="tab-panel" id="panel-datos"></section>
-    <section class="tab-panel" id="panel-matriz"><div class="hint-bar">Filas, quien elige. Columnas, la persona elegida (Rojas y Vivas i Elias, 2009). Haz clic en una celda para ver de qué respuestas sale su valor.</div><div class="card desglose" id="desgloseMatriz">Haz clic en una celda de la matriz para ver en qué criterios y en qué lugar se hizo cada elección.</div><div class="sheet"><div class="fig-toolbar"><button class="btn-sm" onclick="exportarPNG()">Descargar PNG</button><button class="btn-sm" onclick="exportarSVG()">Descargar SVG</button><button class="btn-sm" onclick="copiarTabla()">Copiar tabla</button></div><div class="fig-holder wide" id="fig-matriz"></div></div></section>
-    <section class="tab-panel" id="panel-elecciones"><div class="hint-bar">Arrastra los nodos para ordenar la figura. Doble clic cambia la forma.</div><div class="sheet"><div class="fig-toolbar"><button class="btn-sm" onclick="exportarPNG()">Descargar PNG</button><button class="btn-sm" onclick="exportarSVG()">Descargar SVG</button><button class="btn-sm" onclick="copiarImagen()">Copiar imagen</button></div><div class="fig-holder" id="fig-elecciones"></div></div></section>
-    <section class="tab-panel" id="panel-mutualidades"><div class="hint-bar">Cada nodo solo puede moverse dentro de su aro.</div><div class="sheet"><div class="fig-toolbar"><button class="btn-sm" onclick="exportarPNG()">Descargar PNG</button><button class="btn-sm" onclick="exportarSVG()">Descargar SVG</button><button class="btn-sm" onclick="copiarImagen()">Copiar imagen</button></div><div class="fig-holder" id="fig-mutualidades"></div></div></section>
-    <section class="tab-panel" id="panel-rechazos"><div class="hint-bar">Cada nodo solo puede moverse dentro de su aro.</div><div class="sheet"><div class="fig-toolbar"><button class="btn-sm" onclick="exportarPNG()">Descargar PNG</button><button class="btn-sm" onclick="exportarSVG()">Descargar SVG</button><button class="btn-sm" onclick="copiarImagen()">Copiar imagen</button></div><div class="fig-holder" id="fig-rechazos"></div></div></section>
-    <section class="tab-panel" id="panel-incongruencias"><div class="hint-bar">Incongruencia, una persona elige a otra y esa otra la rechaza.</div><div class="sheet"><div class="fig-toolbar"><button class="btn-sm" onclick="exportarPNG()">Descargar PNG</button><button class="btn-sm" onclick="exportarSVG()">Descargar SVG</button><button class="btn-sm" onclick="copiarImagen()">Copiar imagen</button></div><div class="fig-holder" id="fig-incongruencias"></div></div></section>
+    <section class="tab-panel" id="panel-matriz"><div class="hint-bar">Filas, quien elige. Columnas, la persona elegida (Rojas y Vivas i Elias, 2009). Haz clic en una celda para ver de qué respuestas sale su valor.</div><div class="card desglose" id="desgloseMatriz">Haz clic en una celda de la matriz para ver en qué criterios y en qué lugar se hizo cada elección.</div><div class="sheet"><div class="fig-holder wide" id="fig-matriz"></div></div></section>
+    <section class="tab-panel" id="panel-elecciones"><div class="hint-bar">Arrastra los nodos para ordenar la figura. Doble clic cambia la forma.</div><div class="sheet"><div class="fig-holder" id="fig-elecciones"></div></div></section>
+    <section class="tab-panel" id="panel-mutualidades"><div class="hint-bar">Cada nodo solo puede moverse dentro de su aro.</div><div class="sheet"><div class="fig-holder" id="fig-mutualidades"></div></div></section>
+    <section class="tab-panel" id="panel-rechazos"><div class="hint-bar">Cada nodo solo puede moverse dentro de su aro.</div><div class="sheet"><div class="fig-holder" id="fig-rechazos"></div></div></section>
+    <section class="tab-panel" id="panel-incongruencias"><div class="hint-bar">Incongruencia, una persona elige a otra y esa otra la rechaza.</div><div class="sheet"><div class="fig-holder" id="fig-incongruencias"></div></div></section>
     <section class="tab-panel" id="panel-indices"></section>
     <section class="tab-panel" id="panel-guia"></section>
   </main>
@@ -1066,10 +1064,13 @@ function mostrarDesglose(k) {
   box.innerHTML = `<b>${esc(it.de)} eligió a ${esc(it.a)}</b><ul>${lineasCelda(c).map(l => `<li>${esc(l)}</li>`).join('')}</ul>Total ${tot}. ${pond}`;
 }
 
-function partesMatriz() {
+function figMatriz() {
   const A = state.ajustes;
+  desgloseCeldas = [];
   const filas = A.soloRespondientes ? calc.lista.filter(p => p.respondio) : calc.lista;
   const cols = calc.lista;
+  const fB = `bold 12.5px ${FONT_SERIF}`;
+  const fN = `12.5px ${FONT_SERIF}`;
   const footer = A.totalesMatriz ? [
     calc.tienePos && { lbl: 'Recibidas (+)', f: p => p.recPosN },
     calc.tienePos && { lbl: 'Puntaje (+)', f: p => p.recPosPts },
@@ -1082,15 +1083,6 @@ function partesMatriz() {
     calc.tienePos && { lbl: 'E (+)', f: p => p.emiPosN },
     calc.tieneNeg && { lbl: 'E (−)', f: p => p.emiNegN }
   ].filter(Boolean) : [];
-  return { filas, cols, footer, extraCols };
-}
-
-function figMatriz() {
-  const A = state.ajustes;
-  desgloseCeldas = [];
-  const { filas, cols, footer, extraCols } = partesMatriz();
-  const fB = `bold 12.5px ${FONT_SERIF}`;
-  const fN = `12.5px ${FONT_SERIF}`;
 
   let stubW = Math.max(tw('Quien elige', fB), ...footer.map(r => tw(r.lbl, fB)), ...cols.map(c => tw(c.id, fB))) + 18;
   let colW = 34;
@@ -1559,8 +1551,8 @@ function figRing(fig) {
 }
 
 // --- indices table figure ---
-function columnasIndices() {
-  return [
+function figIndices() {
+  const cols = [
     { lbl: 'Identificador', f: p => p.id, al: 'start', w: 0 },
     calc.tienePos && { lbl: 'E+ rec.', f: p => p.recPosN },
     calc.tienePos && { lbl: 'Puntaje +', f: p => p.recPosPts },
@@ -1572,10 +1564,6 @@ function columnasIndices() {
     calc.tienePos && { lbl: 'Alcance', f: p => p.alcance },
     { lbl: 'Tipología', f: p => p.tipos.join(', ') || 'Sin rasgo destacado', al: 'start' }
   ].filter(Boolean);
-}
-
-function figIndices() {
-  const cols = columnasIndices();
   const fB = `bold 12.5px ${FONT_SERIF}`, fN = `12.5px ${FONT_SERIF}`;
   cols.forEach(c => {
     c.w = Math.max(tw(c.lbl, fB), ...calc.lista.map(p => tw(String(c.f(p)), fN))) + 16;
@@ -2064,7 +2052,7 @@ function renderIndices() {
   if (g.R < g.N) h += `<div class="warn">Solo ${g.R} de ${g.N} personas respondieron. Las mutualidades e incongruencias solo pueden darse entre quienes respondieron, y a quien no respondió no se le asigna tipología de aislado, olvidado o solitario.</div>`;
   h += `</div>`;
   const r = figIndices();
-  h += `<div class="sheet" style="margin-bottom:14px;"><div class="fig-toolbar"><button class="btn-sm" onclick="exportarPNG()">Descargar PNG</button><button class="btn-sm" onclick="exportarSVG()">Descargar SVG</button><button class="btn-sm" onclick="copiarTabla()">Copiar tabla</button></div><div class="fig-holder wide" id="fig-indices">${r.svg}</div></div>`;
+  h += `<div class="sheet" style="margin-bottom:14px;"><div class="fig-holder wide" id="fig-indices">${r.svg}</div></div>`;
   h += `<div class="card"><h2>Borrador de análisis</h2><p class="sub">Texto descriptivo generado a partir de los datos. Sepáralo de la interpretación, que debe redactarse con base en la observación y la entrevista. Revísalo y ajústalo antes de usarlo.</p>
     <textarea class="borrador" id="txtBorrador">${esc(borradorAnalisis())}</textarea>
     <button class="btn-sm" onclick="copiarBorrador()">Copiar texto</button></div>`;
@@ -2192,7 +2180,10 @@ function exportarSVG() {
   const F = state.figuras[tabActual];
   descargarBlob(new Blob([r.svg], { type: 'image/svg+xml;charset=utf-8' }), `${nombreArchivo(F.num)}_${tabActual}.svg`);
 }
-function pngDeFigura(r, listo) {
+function exportarPNG() {
+  const r = figuraActual();
+  if (!r) return;
+  const F = state.figuras[tabActual];
   const img = new Image();
   const url = URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml;charset=utf-8' }));
   img.onload = () => {
@@ -2205,91 +2196,10 @@ function pngDeFigura(r, listo) {
     ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     URL.revokeObjectURL(url);
-    cv.toBlob(b => listo(b), 'image/png');
+    cv.toBlob(b => descargarBlob(b, `${nombreArchivo(F.num)}_${tabActual}.png`), 'image/png');
   };
-  img.onerror = () => { URL.revokeObjectURL(url); listo(null); };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('No se pudo generar el PNG. Prueba con SVG.'); };
   img.src = url;
-}
-function exportarPNG() {
-  const r = figuraActual();
-  if (!r) return;
-  const F = state.figuras[tabActual];
-  pngDeFigura(r, b => {
-    if (b) descargarBlob(b, `${nombreArchivo(F.num)}_${tabActual}.png`);
-    else toast('No se pudo generar el PNG. Prueba con SVG.');
-  });
-}
-
-// --- clipboard ---
-function copiarImagen() {
-  const r = figuraActual();
-  if (!r) return;
-  if (!(navigator.clipboard && window.ClipboardItem)) { toast('Este navegador no permite copiar imágenes. Usa Descargar PNG.', 4500); return; }
-  const blob = new Promise((ok, mal) => pngDeFigura(r, b => (b ? ok(b) : mal(new Error('png')))));
-  navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-    .then(() => toast('Imagen copiada. Pégala en Word con Ctrl+V.'))
-    .catch(() => toast('No se pudo copiar la imagen. Usa Descargar PNG.', 4500));
-}
-
-// table rows as text: first row is the header
-function filasTabla(fig) {
-  calc = compute();
-  if (fig === 'matriz') {
-    const { filas, cols, footer, extraCols } = partesMatriz();
-    const out = [['Quien elige', ...cols.map(c => c.id), ...extraCols.map(e => e.lbl)]];
-    filas.forEach(f => out.push([f.id, ...cols.map(c => {
-      if (f.id === c.id) return '-';
-      const cell = calc.get(f.id, c.id);
-      return cell ? textoCelda(cell, c.id) : '';
-    }), ...extraCols.map(e => (f.respondio ? String(e.f(calc.P[f.id])) : 'NR'))]));
-    footer.forEach(r => out.push([r.lbl, ...cols.map(c => String(r.f(calc.P[c.id]))), ...extraCols.map(() => '')]));
-    return { filas: out, pie: footer.length ? out.length - footer.length : 0 };
-  }
-  const cols = columnasIndices();
-  return { filas: [cols.map(c => c.lbl), ...calc.lista.map(p => cols.map(c => String(c.f(p))))], pie: 0 };
-}
-
-function copiarTabla() {
-  if (!['matriz', 'indices'].includes(tabActual) || !state.participantes.length) { toast('Abre una tabla con datos para copiarla.'); return; }
-  const { filas, pie } = filasTabla(tabActual);
-  const n = filas.length;
-  const borde = (i, esPie) => {
-    const b = [];
-    if (i === 0) b.push('border-top:1.5pt solid #000', 'border-bottom:0.75pt solid #000');
-    if (esPie) b.push('border-top:0.75pt solid #000');
-    if (i === n - 1) b.push('border-bottom:1.5pt solid #000');
-    return b.join(';');
-  };
-  const celdaHTML = (v, i, j) => {
-    const tag = i === 0 ? 'th' : 'td';
-    const al = j === 0 || (tabActual === 'indices' && j === filas[0].length - 1) ? 'left' : 'center';
-    const peso = i === 0 || j === 0 ? 'bold' : 'normal';
-    return `<${tag} style="font-family:'Times New Roman',serif;font-size:12pt;padding:2pt 6pt;text-align:${al};font-weight:${peso};${borde(i, pie && i === pie)}">${esc(v)}</${tag}>`;
-  };
-  const html = `<table style="border-collapse:collapse;">${filas.map((f, i) => `<tr>${f.map((v, j) => celdaHTML(v, i, j)).join('')}</tr>`).join('')}</table>`;
-  const texto = filas.map(f => f.join('\t')).join('\n');
-  const listo = () => toast('Tabla copiada. Pégala en Word o Excel con Ctrl+V; el número, el título y la nota se escriben aparte.', 5000);
-  const respaldo = () => {
-    const div = document.createElement('div');
-    div.contentEditable = 'true';
-    div.style.cssText = 'position:fixed;left:-9999px;top:0;';
-    div.innerHTML = html;
-    document.body.appendChild(div);
-    const rg = document.createRange();
-    rg.selectNodeContents(div);
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(rg);
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    sel.removeAllRanges();
-    div.remove();
-    if (ok) listo(); else toast('No se pudo copiar. Usa "Descargar todas las tablas (.xlsx)".', 4500);
-  };
-  if (navigator.clipboard && window.ClipboardItem) {
-    navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([texto], { type: 'text/plain' }) })])
-      .then(listo).catch(respaldo);
-  } else respaldo();
 }
 
 // --- project files ---
