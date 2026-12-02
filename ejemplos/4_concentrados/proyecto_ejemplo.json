@@ -407,7 +407,7 @@
  },
  "figuras": {
   "matriz": {
-   "num": "Tabla 1",
+   "num": "Tabla 3",
    "titulo": "Matriz sociométrica de elecciones positivas y negativas",
    "nota": "",
    "notaManual": false
@@ -437,7 +437,7 @@
    "notaManual": false
   },
   "indices": {
-   "num": "Tabla 2",
+   "num": "Tabla 4",
    "titulo": "Índices sociométricos por participante",
    "nota": "",
    "notaManual": false

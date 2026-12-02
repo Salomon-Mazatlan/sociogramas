@@ -2,7 +2,7 @@
 
 Página web para elaborar matrices sociométricas y sociogramas en formato APA (7.ª ed.) a partir de un test sociométrico. Pensada para estudiantes de cursos de trabajo con grupos y dinámica de grupos.
 
-Todo funciona en el navegador. Los datos no se envían a ningún servidor.
+Todo funciona en el navegador, sin conexión a internet y sin librerías externas: la página lee y escribe archivos de Excel por sí misma. Los datos no se envían a ningún servidor.
 
 ## Qué hace
 
@@ -25,12 +25,11 @@ Todo funciona en el navegador. Los datos no se envían a ningún servidor.
 
 ```
 index.html                                  La aplicación (un solo archivo)
-vendor/xlsx.full.min.js                     Copia local de SheetJS, por si la CDN no responde
 plantillas/Plantilla_captura_sociometrica.xlsx   Plantilla de captura vacía
 plantillas/Ejemplo_captura_sociometrica.xlsx     La misma plantilla con datos ficticios
 plantillas/Plantilla_informe_sociometrico.docx   Estructura del informe y test modelo
 guia/Guia_de_uso_Sociograma_APA.pptx       Presentación con la guía de uso (Excel o QualCoder)
-ejemplos/                                   Caso ficticio completo, del test llenado a las figuras (ver ejemplos/LEEME.md)
+ejemplos/                                   Caso ficticio completo: tests, captura, figuras y entrevistas para QualCoder (ver ejemplos/LEEME.md)
 .nojekyll                                   Indica a GitHub Pages que publique los archivos tal cual
 ```
 
@@ -56,11 +55,14 @@ git push -u origin main
 ## Uso para estudiantes
 
 1. Aplica el test (el modelo está en el Anexo A de la plantilla de informe).
-2. Sustituye los nombres por códigos (P1, P2...) y guarda la correspondencia en otro lugar.
+2. Sustituye los nombres por identificadores (P1, P2...) y guarda la correspondencia en otro lugar.
 3. Captura las respuestas en la pestaña **Datos** o llena la plantilla de Excel y ábrela con **Abrir plantilla o proyecto**.
 4. Elige el criterio en **Qué se analiza**.
 5. Revisa cada pestaña, ajusta número, título y nota, y descarga el PNG.
 6. Pega las imágenes en la plantilla de informe y redacta análisis e interpretación.
+7. Analiza la entrevista semiestructurada en QualCoder y contrasta sus hallazgos con el sociograma en la tabla de triangulación.
+
+La plantilla de Excel y esta página son para el test sociométrico; la entrevista semiestructurada se trabaja en QualCoder.
 
 ## Base teórica
 
@@ -71,5 +73,3 @@ git push -u origin main
 ## Créditos
 
 Desarrollo, Lorenzo Salomón Cárdenas. Inspirado en trabajos de campo de estudiantes de licenciatura sobre caracterización de grupos.
-
-SheetJS Community Edition se distribuye con licencia Apache 2.0 (ver `vendor/LICENSE-SheetJS.txt`).

@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sociograma APA | Generador sociométrico para el trabajo con grupos</title>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script>window.XLSX || document.write('<script src="vendor/xlsx.full.min.js"><\/script>');</script>
 <style>
   :root {
     --primary: #1e3a8a;
@@ -136,6 +134,14 @@
   .guide th { border-top: 1.5px solid #000; border-bottom: 1px solid #000; }
   .guide code { background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
 
+  .modal-fondo { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
+  .modal { background: #fff; border-radius: 10px; padding: 18px 20px; max-width: 440px; width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+  .modal p { margin: 0 0 14px; font-size: 0.92rem; line-height: 1.45; }
+  .modal-botones { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-botones .btn { width: auto; padding: 7px 16px; }
+  .informe { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 10px 14px; margin: 0 auto 14px; max-width: 1180px; font-size: 0.82rem; line-height: 1.45; }
+  .informe.error { background: #fef2f2; border-color: #fca5a5; }
+  .informe ul { margin: 4px 0 0 18px; padding: 0; }
   .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 9px 14px; border-radius: 8px; font-size: 0.82rem; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 50; max-width: 420px; }
   .toast.show { opacity: 0.95; }
 
@@ -165,7 +171,7 @@
       </div>
       <label class="file-label btn btn-primary" title="Plantilla de captura (.xlsx) o proyecto guardado (.json)">
         Abrir plantilla o proyecto
-        <input type="file" id="inAbrir" accept=".xlsx,.xls,.json">
+        <input type="file" id="inAbrir" accept=".xlsx,.json">
       </label>
       <div class="btn-row">
         <button class="btn btn-green" onclick="guardarProyectoJSON()">Guardar (.json)</button>
@@ -190,7 +196,7 @@
             <option value="neg">Negativa / rechazo</option>
           </select>
           <label class="file-label btn btn-light">Elegir archivos de matriz
-            <input type="file" id="inMatriz" accept=".xlsx,.xls,.csv" multiple>
+            <input type="file" id="inMatriz" accept=".xlsx,.csv" multiple>
           </label>
           <p class="tip">Cada archivo se agrega como un criterio nuevo. Los valores numéricos de las celdas se conservan tal cual.</p>
         </div>
@@ -263,8 +269,250 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="modal-fondo hidden" id="modal"><div class="modal" role="dialog" aria-modal="true"><p id="modalTexto"></p><div class="modal-botones"><button class="btn btn-light" id="modalNo">Cancelar</button><button class="btn btn-primary" id="modalSi">Aceptar</button></div></div></div>
 
 <script>
+// --- minimal xlsx/csv reader and xlsx writer, no external libraries ---
+const XL = (() => {
+  const td = new TextDecoder('utf-8');
+  const te = new TextEncoder();
+
+  async function inflar(bytes) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador no puede leer archivos .xlsx. Usa una versión reciente de Chrome, Edge, Firefox o Safari.');
+    const flujo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(flujo).arrayBuffer());
+  }
+
+  async function descomprimir(buf) {
+    const u8 = new Uint8Array(buf);
+    const dv = new DataView(buf);
+    let fin = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+    }
+    if (fin < 0) throw new Error('El archivo no es un .xlsx válido. Si lo guardaste como .xls antiguo, vuelve a guardarlo como "Libro de Excel (.xlsx)".');
+    const total = dv.getUint16(fin + 10, true);
+    let p = dv.getUint32(fin + 16, true);
+    const partes = {};
+    for (let k = 0; k < total; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const metodo = dv.getUint16(p + 10, true);
+      const tam = dv.getUint32(p + 20, true);
+      const ln = dv.getUint16(p + 28, true), le = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true);
+      const off = dv.getUint32(p + 42, true);
+      const nombre = td.decode(u8.subarray(p + 46, p + 46 + ln));
+      const inicio = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+      partes[nombre.replace(/^\//, '')] = { metodo, datos: u8.subarray(inicio, inicio + tam) };
+      p += 46 + ln + le + lc;
+    }
+    return async ruta => {
+      const f = partes[ruta.replace(/^\//, '')];
+      if (!f) return null;
+      return td.decode(f.metodo === 0 ? f.datos : await inflar(f.datos));
+    };
+  }
+
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  const etiquetas = (el, n) => Array.from(el.getElementsByTagNameNS('*', n));
+  const textoDe = el => etiquetas(el, 't').filter(t => !t.closest || !t.closest('rPh')).map(t => t.textContent).join('');
+
+  function resolver(base, destino) {
+    if (destino.startsWith('/')) return destino.slice(1);
+    const partes = base.split('/').slice(0, -1);
+    destino.split('/').forEach(x => { if (x === '..') partes.pop(); else if (x !== '.') partes.push(x); });
+    return partes.join('/');
+  }
+
+  function columna(ref) {
+    const m = /^([A-Z]+)/.exec(ref || '');
+    if (!m) return -1;
+    let n = 0;
+    for (const ch of m[1]) n = n * 26 + (ch.charCodeAt(0) - 64);
+    return n - 1;
+  }
+
+  async function leerXlsx(buf) {
+    const leer = await descomprimir(buf);
+    const raiz = await leer('_rels/.rels');
+    let rutaLibro = 'xl/workbook.xml';
+    if (raiz) {
+      const r = etiquetas(xml(raiz), 'Relationship').find(e => /officeDocument$/.test(e.getAttribute('Type')));
+      if (r) rutaLibro = resolver('', r.getAttribute('Target'));
+    }
+    const libro = await leer(rutaLibro);
+    if (!libro) throw new Error('No se encontró el contenido del libro de Excel.');
+    const relsTxt = await leer(rutaLibro.replace(/[^/]+$/, '_rels/$&.rels'));
+    const rels = {};
+    if (relsTxt) etiquetas(xml(relsTxt), 'Relationship').forEach(e => { rels[e.getAttribute('Id')] = resolver(rutaLibro, e.getAttribute('Target')); });
+    const compartidas = [];
+    const ssRuta = Object.values(rels).find(t => /sharedStrings\.xml$/i.test(t)) || 'xl/sharedStrings.xml';
+    const ss = await leer(ssRuta);
+    if (ss) etiquetas(xml(ss), 'si').forEach(si => compartidas.push(textoDe(si)));
+    const SheetNames = [];
+    const hojas = {};
+    for (const h of etiquetas(xml(libro), 'sheet')) {
+      const nombre = h.getAttribute('name');
+      const rid = h.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || h.getAttribute('r:id');
+      const contenido = await leer(rels[rid] || '');
+      SheetNames.push(nombre);
+      hojas[nombre] = contenido ? leerHoja(xml(contenido), compartidas) : [];
+    }
+    return { SheetNames, hojas };
+  }
+
+  function leerHoja(doc, compartidas) {
+    const filas = [];
+    etiquetas(doc, 'row').forEach((row, ri) => {
+      const r = parseInt(row.getAttribute('r'), 10) - 1;
+      const idx = isNaN(r) ? ri : r;
+      const fila = filas[idx] = [];
+      let siguiente = 0;
+      etiquetas(row, 'c').forEach(c => {
+        let col = columna(c.getAttribute('r'));
+        if (col < 0) col = siguiente;
+        siguiente = col + 1;
+        const tipo = c.getAttribute('t');
+        const v = etiquetas(c, 'v')[0];
+        let valor = '';
+        if (tipo === 's') valor = v ? (compartidas[parseInt(v.textContent, 10)] || '') : '';
+        else if (tipo === 'inlineStr') valor = textoDe(etiquetas(c, 'is')[0] || c);
+        else if (tipo === 'b') valor = v ? v.textContent === '1' : '';
+        else if (tipo === 'str' || tipo === 'e') valor = v ? v.textContent : '';
+        else if (v) { const n = Number(v.textContent); valor = isNaN(n) ? v.textContent : n; }
+        fila[col] = valor;
+      });
+    });
+    const ancho = Math.max(0, ...filas.filter(Boolean).map(f => f.length));
+    for (let i = 0; i < filas.length; i++) {
+      const f = filas[i] || [];
+      for (let j = 0; j < ancho; j++) if (f[j] === undefined) f[j] = '';
+      filas[i] = f;
+    }
+    return filas;
+  }
+
+  function leerCsv(texto) {
+    texto = texto.replace(/^﻿/, '');
+    const primera = texto.split(/\r?\n/)[0] || '';
+    const sep = [';', '\t', ','].map(s => [s, primera.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const filas = [];
+    let fila = [], campo = '', comillas = false;
+    for (let i = 0; i < texto.length; i++) {
+      const ch = texto[i];
+      if (comillas) {
+        if (ch === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+        else if (ch === '"') comillas = false;
+        else campo += ch;
+      } else if (ch === '"') comillas = true;
+      else if (ch === sep) { fila.push(campo); campo = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && texto[i + 1] === '\n') i++;
+        fila.push(campo); filas.push(fila); fila = []; campo = '';
+      } else campo += ch;
+    }
+    if (campo !== '' || fila.length) { fila.push(campo); filas.push(fila); }
+    const num = v => (v !== '' && !isNaN(Number(v)) ? Number(v) : v.trim());
+    return { SheetNames: ['Hoja1'], hojas: { Hoja1: filas.map(f => f.map(num)) } };
+  }
+
+  async function leerArchivo(file) {
+    const buf = await file.arrayBuffer();
+    if (/\.csv$/i.test(file.name)) return leerCsv(td.decode(buf));
+    if (/\.xls$/i.test(file.name)) throw new Error('Los archivos .xls antiguos no se pueden leer. Ábrelo en Excel y guárdalo como "Libro de Excel (.xlsx)".');
+    return leerXlsx(buf);
+  }
+
+  // --- writer: stored (uncompressed) zip with inline strings ---
+  const TABLA_CRC = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = TABLA_CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+  const hoy = new Date();
+  const FECHA_DOS = ((hoy.getFullYear() - 1980) << 9) | ((hoy.getMonth() + 1) << 5) | hoy.getDate();
+
+  function zip(archivos) {
+    const locales = [], central = [];
+    let off = 0;
+    archivos.forEach(([nombre, texto]) => {
+      const n = te.encode(nombre), d = te.encode(texto), crc = crc32(d);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, FECHA_DOS, true);
+      h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
+      locales.push(new Uint8Array(h.buffer), n, d);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, FECHA_DOS, true);
+      c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), n);
+      off += 30 + n.length + d.length;
+    });
+    const tamCentral = central.reduce((s, x) => s + x.length, 0);
+    const f = new DataView(new ArrayBuffer(22));
+    f.setUint32(0, 0x06054b50, true); f.setUint16(8, archivos.length, true); f.setUint16(10, archivos.length, true);
+    f.setUint32(12, tamCentral, true); f.setUint32(16, off, true);
+    return new Blob([...locales, ...central, new Uint8Array(f.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+
+  const esc = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const letra = n => { let s = ''; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+  function hojaXml(filas) {
+    const cuerpo = filas.map((f, i) => {
+      const celdas = (f || []).map((v, j) => {
+        if (v === '' || v === null || v === undefined) return '';
+        const ref = letra(j) + (i + 1);
+        if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"><v>${v}</v></c>`;
+        return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+      }).join('');
+      return `<row r="${i + 1}">${celdas}</row>`;
+    }).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${cuerpo}</sheetData></worksheet>`;
+  }
+
+  function nuevo() { return { hojas: [] }; }
+  function hoja(libro, filas, nombre) {
+    let n = String(nombre).replace(/[\\/?*[\]:]/g, '').slice(0, 31) || 'Hoja';
+    let k = 2;
+    while (libro.hojas.some(h => h.nombre.toLowerCase() === n.toLowerCase())) n = n.slice(0, 28) + '_' + k++;
+    libro.hojas.push({ nombre: n, filas });
+  }
+  function blob(libro) {
+    const hs = libro.hojas;
+    const archivos = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        + hs.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+        + hs.map((h, i) => `<sheet name="${esc(h.nombre).replace(/"/g, '&quot;')}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + hs.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+        + `<Relationship Id="rId${hs.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+      ...hs.map((h, i) => [`xl/worksheets/sheet${i + 1}.xml`, hojaXml(h.filas)])
+    ];
+    return zip(archivos);
+  }
+  function guardar(libro, nombre) { descargarBlob(blob(libro), nombre); }
+
+  return { leerArchivo, leerXlsx, leerCsv, nuevo, hoja, blob, guardar };
+})();
+
+// --- in-page confirmation (browser dialogs can be blocked) ---
+function preguntar(texto) {
+  return new Promise(resolve => {
+    const m = document.getElementById('modal');
+    document.getElementById('modalTexto').textContent = texto;
+    m.classList.remove('hidden');
+    const cerrar = v => { m.classList.add('hidden'); si.onclick = no.onclick = null; resolve(v); };
+    const si = document.getElementById('modalSi'), no = document.getElementById('modalNo');
+    si.onclick = () => cerrar(true);
+    no.onclick = () => cerrar(false);
+    si.focus();
+  });
+}
+
 // --- constants ---
 const TABS = [
   { id: 'datos', label: '1. Datos' },
@@ -308,6 +556,7 @@ let critCaptura = null;
 let drag = null;
 let rafPending = false;
 let saveTimer = null;
+let informeImportacion = null;
 
 function estadoBase() {
   return {
@@ -333,12 +582,12 @@ function estadoBase() {
       metrica: { mutualidades: 'recPos', rechazos: 'recNeg', incongruencias: 'recPos' }
     },
     figuras: {
-      matriz: { num: 'Tabla 1', titulo: 'Matriz sociométrica de elecciones positivas y negativas', nota: '', notaManual: false },
+      matriz: { num: 'Tabla 3', titulo: 'Matriz sociométrica de elecciones positivas y negativas', nota: '', notaManual: false },
       elecciones: { num: 'Figura 1', titulo: 'Sociograma de elecciones positivas y negativas', nota: '', notaManual: false },
       mutualidades: { num: 'Figura 2', titulo: 'Sociograma de mutualidades y posición sociométrica por aros', nota: '', notaManual: false },
       rechazos: { num: 'Figura 3', titulo: 'Sociograma de rechazos y posición sociométrica por aros', nota: '', notaManual: false },
       incongruencias: { num: 'Figura 4', titulo: 'Sociograma de incongruencias', nota: '', notaManual: false },
-      indices: { num: 'Tabla 2', titulo: 'Índices sociométricos por participante', nota: '', notaManual: false }
+      indices: { num: 'Tabla 4', titulo: 'Índices sociométricos por participante', nota: '', notaManual: false }
     }
   };
 }
@@ -671,7 +920,7 @@ function legendItems(tipo) {
   if (tipo === 'elecciones') {
     if (L.pos && calc.tienePos) items.push({ k: 'arrowPos', txt: 'Elección positiva' });
     if (L.neg && calc.tieneNeg) items.push({ k: 'arrowNeg', txt: 'Elección negativa o rechazo' });
-    if (L.extra) items.push({ k: 'texto', txt: '+n y −n bajo cada código indican las elecciones positivas y negativas recibidas.' });
+    if (L.extra) items.push({ k: 'texto', txt: '+n y −n bajo cada identificador indican las elecciones positivas y negativas recibidas.' });
   } else if (tipo === 'mutualidades') {
     if (L.pos) items.push({ k: 'mutPos', txt: 'Mutualidad positiva (elección recíproca)' });
     if (L.pos && state.ajustes.flechasSimples) items.push({ k: 'simple', txt: 'Elección positiva no recíproca' });
@@ -739,7 +988,7 @@ function ringTableSVG(metricKey, x, y, w) {
   cy += 22;
   s += `<line x1="${x}" y1="${cy}" x2="${x + w}" y2="${cy}" stroke="#000" stroke-width="1.5"/>`;
   s += `<text x="${x + 6}" y="${cy + 16}" font-family="${FONT_SANS}" font-size="12" font-weight="700" fill="#000">Aro</text>`;
-  s += `<text x="${x + c1 + 6}" y="${cy + 16}" font-family="${FONT_SANS}" font-size="12" font-weight="700" fill="#000">Códigos</text>`;
+  s += `<text x="${x + c1 + 6}" y="${cy + 16}" font-family="${FONT_SANS}" font-size="12" font-weight="700" fill="#000">Identificadores</text>`;
   s += `<text x="${x + w - c3 / 2}" y="${cy + 16}" text-anchor="middle" font-family="${FONT_SANS}" font-size="12" font-weight="700" fill="#000">Total</text>`;
   cy += 24;
   s += `<line x1="${x}" y1="${cy}" x2="${x + w}" y2="${cy}" stroke="#000" stroke-width="1"/>`;
@@ -1257,7 +1506,7 @@ function figRing(fig) {
 // --- indices table figure ---
 function figIndices() {
   const cols = [
-    { lbl: 'Código', f: p => p.id, al: 'start', w: 0 },
+    { lbl: 'Identificador', f: p => p.id, al: 'start', w: 0 },
     calc.tienePos && { lbl: 'E+ rec.', f: p => p.recPosN },
     calc.tienePos && { lbl: 'Puntaje +', f: p => p.recPosPts },
     calc.tieneNeg && { lbl: 'R− rec.', f: p => p.recNegN },
@@ -1452,7 +1701,7 @@ function renderSidebar() {
   const metSel = fig => `<label>Ubicar en los aros según:</label><select onchange="setMetrica('${fig}', this.value)">${Object.keys(METRICAS).map(k => `<option value="${k}" ${A.metrica[fig] === k ? 'selected' : ''}>${METRICAS[k].label}</option>`).join('')}</select>`;
   let h = '';
   if (tabActual === 'matriz') {
-    h += `<label>Contenido de cada celda:</label><select onchange="setAjuste('celda', this.value)"><option value="valor" ${A.celda === 'valor' ? 'selected' : ''}>Valor de la elección</option><option value="codigo" ${A.celda === 'codigo' ? 'selected' : ''}>Código del elegido y valor</option></select>`;
+    h += `<label>Contenido de cada celda:</label><select onchange="setAjuste('celda', this.value)"><option value="valor" ${A.celda === 'valor' ? 'selected' : ''}>Valor de la elección</option><option value="codigo" ${A.celda === 'codigo' ? 'selected' : ''}>Identificador del elegido y valor</option></select>`;
     h += chk('soloRespondientes', 'Mostrar en filas solo a quienes respondieron');
     h += chk('totalesMatriz', 'Agregar filas y columnas de totales');
   } else if (tabActual === 'elecciones') {
@@ -1538,6 +1787,12 @@ function renderDatos() {
   const formaOpts = sel => [0, 1, 2].map(i => `<option value="${i}" ${sel === i ? 'selected' : ''}>${esc(etiquetaForma(i))}</option>`).join('');
 
   let h = '';
+  if (informeImportacion) {
+    const I = informeImportacion;
+    h += `<div class="informe ${I.error ? 'error' : ''}"><b>${esc(I.titulo)}</b> <button class="btn-sm" style="float:right" onclick="informeImportacion=null; renderDatos();">Cerrar</button>
+      ${I.lineas.map(l => `<div>${esc(l)}</div>`).join('')}
+      ${I.avisos.length ? `<ul>${I.avisos.slice(0, 12).map(a => `<li>${esc(a)}</li>`).join('')}</ul>${I.avisos.length > 12 ? `<div>Y ${I.avisos.length - 12} aviso(s) más.</div>` : ''}` : ''}</div>`;
+  }
   if (!parts.length && !crits.length) {
     h += `<div class="card"><h2>Para empezar</h2>
       <p class="sub">Elige una de estas formas.</p>
@@ -1548,7 +1803,7 @@ function renderDatos() {
       </ul></div>`;
   }
   h += `<div class="card"><h2><span class="num">A</span> Participantes</h2>
-    <p class="sub">Usa códigos (P1, P2, A, B...) en lugar de nombres para proteger la identidad de las personas. Marca "Respondió" si la persona contestó el test, aunque no haya elegido a nadie.</p>
+    <p class="sub">Usa identificadores (P1, P2, A, B...) en lugar de nombres para proteger la identidad de las personas. Marca "Respondió" si la persona contestó el test, aunque no haya elegido a nadie.</p>
     <div class="inline-controls">
       <label style="margin:0;">Agregar</label><input type="number" id="inNPart" value="${parts.length ? 1 : 8}" min="1" max="200" style="width:70px;">
       <label style="margin:0;">con el prefijo</label><input type="text" id="inPref" value="P" style="width:60px;">
@@ -1558,7 +1813,7 @@ function renderDatos() {
       ${parts.length ? `<button class="btn-sm danger" onclick="borrarParticipantes()">Quitar todos</button>` : ''}
     </div>`;
   if (parts.length) {
-    h += `<div style="max-height:320px;overflow:auto;"><table class="grid-table"><thead><tr><th>#</th><th>Código</th><th>Forma</th><th>Respondió</th><th>Elecciones recibidas</th><th></th></tr></thead><tbody>`;
+    h += `<div style="max-height:320px;overflow:auto;"><table class="grid-table"><thead><tr><th>#</th><th>Identificador</th><th>Forma</th><th>Respondió</th><th>Elecciones recibidas</th><th></th></tr></thead><tbody>`;
     parts.forEach((p, i) => {
       const P = calc.P[p.id];
       h += `<tr><td>${i + 1}</td>
@@ -1637,8 +1892,8 @@ function agregarParticipantes() {
   }
   render();
 }
-function borrarParticipantes() {
-  if (!confirm('¿Quitar a todos los participantes y sus respuestas?')) return;
+async function borrarParticipantes() {
+  if (!(await preguntar('¿Quitar a todos los participantes y sus respuestas?'))) return;
   state.participantes = [];
   state.respuestas = {};
   Object.keys(state.pos).forEach(k => { state.pos[k] = {}; });
@@ -1658,7 +1913,7 @@ function renombrarParticipante(i, nuevo) {
   const viejo = state.participantes[i].id;
   nuevo = String(nuevo || '').trim().toUpperCase();
   if (!nuevo || nuevo === viejo) { render(); return; }
-  if (state.participantes.some(p => p.id === nuevo)) { toast(`Ya existe el código ${nuevo}.`); render(); return; }
+  if (state.participantes.some(p => p.id === nuevo)) { toast(`Ya existe el identificador ${nuevo}.`); render(); return; }
   state.participantes[i].id = nuevo;
   Object.values(state.respuestas).forEach(r => {
     if (r[viejo]) { r[nuevo] = r[viejo]; delete r[viejo]; }
@@ -1667,9 +1922,9 @@ function renombrarParticipante(i, nuevo) {
   Object.values(state.pos).forEach(st => { if (st[viejo]) { st[nuevo] = st[viejo]; delete st[viejo]; } });
   render();
 }
-function quitarParticipante(i) {
+async function quitarParticipante(i) {
   const id = state.participantes[i].id;
-  if (!confirm(`¿Quitar a ${id} y todas las elecciones que emitió o recibió?`)) return;
+  if (!(await preguntar(`¿Quitar a ${id} y todas las elecciones que emitió o recibió?`))) return;
   state.participantes.splice(i, 1);
   Object.values(state.respuestas).forEach(r => {
     delete r[id];
@@ -1700,10 +1955,10 @@ function setCriterio(i, k, v) {
   c[k] = v;
   render();
 }
-function quitarCriterio(i) {
+async function quitarCriterio(i) {
   const c = state.criterios[i];
   const n = Object.keys(state.respuestas[c.id] || {}).length;
-  if (n && !confirm(`El criterio "${c.nombre}" tiene respuestas. ¿Quitarlo de todos modos?`)) return;
+  if (n && !(await preguntar(`El criterio "${c.nombre}" tiene respuestas. ¿Quitarlo de todos modos?`))) return;
   state.criterios.splice(i, 1);
   delete state.respuestas[c.id];
   if (state.ajustes.alcance === c.id) state.ajustes.alcance = 'todos';
@@ -1761,7 +2016,7 @@ function renderGuia() {
   <h2>Cómo usar esta herramienta</h2>
   <ol>
     <li><b>Aplica el test sociométrico.</b> Cada pregunta (criterio) pide nombrar hasta tres personas en orden de preferencia. Hay criterios positivos (con quién sí) y negativos (con quién no). La plantilla de informe trae un test modelo.</li>
-    <li><b>Codifica a las personas.</b> Sustituye los nombres por códigos (P1, P2...) antes de capturar. Guarda la lista de correspondencias aparte y fuera de este proyecto.</li>
+    <li><b>Asigna identificadores.</b> Sustituye los nombres por identificadores (P1, P2...) antes de capturar. Guarda la lista de correspondencias aparte y fuera de este proyecto.</li>
     <li><b>Captura las respuestas</b> en la pestaña Datos, o llena la plantilla de Excel y ábrela aquí. Si ya tienes una matriz hecha en Excel, ATLAS.ti o QualCoder, impórtala desde "Importar una matriz ya hecha".</li>
     <li><b>Elige qué analizar</b> en el panel lateral, un criterio a la vez (por ejemplo, Alianzas) o todos juntos.</li>
     <li><b>Revisa la matriz y los sociogramas.</b> Ajusta número, título y nota; arrastra los nodos si se encima algo y descarga cada figura en PNG (para Word) o SVG.</li>
@@ -1769,7 +2024,11 @@ function renderGuia() {
   </ol>
   <p>Guarda tu avance con "Guardar (.json)". El navegador también recuerda el último proyecto en este equipo.</p>
   <p>Descargas. <a href="plantillas/Plantilla_captura_sociometrica.xlsx" download>Plantilla de captura (Excel)</a>, <a href="plantillas/Ejemplo_captura_sociometrica.xlsx" download>ejemplo llenado (Excel)</a> y <a href="plantillas/Plantilla_informe_sociometrico.docx" download>plantilla del informe con test modelo (Word)</a>. </p>
-  <p>Caso ficticio completo (el mismo que abre "Cargar ejemplo"). Tests llenados <a href="ejemplos/1_instrumentos_llenados/Test_01_P1_llenado.docx" download>P1</a>, <a href="ejemplos/1_instrumentos_llenados/Test_02_P2_llenado.docx" download>P2</a>, <a href="ejemplos/1_instrumentos_llenados/Test_03_P3_llenado.docx" download>P3</a>, <a href="ejemplos/1_instrumentos_llenados/Test_04_P4_llenado.docx" download>P4</a> y <a href="ejemplos/1_instrumentos_llenados/Test_05_P5_llenado.docx" download>P5</a>; <a href="ejemplos/2_codificacion/Tabla_de_correspondencia_CONFIDENCIAL.xlsx" download>tabla de correspondencia</a>; <a href="ejemplos/3_captura/Captura_sociometrica_llenada.xlsx" download>captura llenada</a>; <a href="ejemplos/4_concentrados/Tablas_concentradas.xlsx" download>tablas concentradas</a>.</p>
+  <p>Caso ficticio completo (el mismo que abre "Cargar ejemplo"). Tests llenados <a href="ejemplos/1_tests_sociometricos_llenados/Test_01_P1_llenado.docx" download>P1</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_02_P2_llenado.docx" download>P2</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_03_P3_llenado.docx" download>P3</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_04_P4_llenado.docx" download>P4</a> y <a href="ejemplos/1_tests_sociometricos_llenados/Test_05_P5_llenado.docx" download>P5</a>; <a href="ejemplos/2_identificadores/Tabla_de_correspondencia_CONFIDENCIAL.xlsx" download>tabla de correspondencia</a>; <a href="ejemplos/3_captura/Captura_sociometrica_llenada.xlsx" download>captura llenada</a>; <a href="ejemplos/4_concentrados/Tablas_concentradas.xlsx" download>tablas concentradas</a>.</p>
+
+  <h2>¿Y la entrevista semiestructurada?</h2>
+  <p>Esta página y la plantilla de Excel son para el <b>test sociométrico</b>. La <b>entrevista semiestructurada</b> se transcribe y se analiza en <b>QualCoder</b>: se importan las transcripciones (con Seudonimización para cambiar nombres por identificadores), se codifican con las categorías de la guía y se recuperan los fragmentos. Después, sus hallazgos se contrastan con el sociograma en la tabla de triangulación de la plantilla de informe.</p>
+  <p>Ejemplo ficticio. <a href="ejemplos/6_entrevistas_semiestructuradas/Guia_entrevista_semiestructurada.docx" download>guía de entrevista</a>; transcripciones <a href="ejemplos/6_entrevistas_semiestructuradas/E1_coordinacion_general.docx" download>E1</a>, <a href="ejemplos/6_entrevistas_semiestructuradas/E2_coordinacion_turno.docx" download>E2</a> y <a href="ejemplos/6_entrevistas_semiestructuradas/E3_responsable_voluntariado.docx" download>E3</a>; libro de códigos en <a href="ejemplos/6_entrevistas_semiestructuradas/Libro_de_codigos_entrevista.xlsx" download>Excel</a> y en <a href="ejemplos/6_entrevistas_semiestructuradas/Libro_de_codigos_entrevista.qdc" download>formato REFI-QDA (.qdc)</a> para importar en QualCoder; <a href="ejemplos/6_entrevistas_semiestructuradas/Ejemplo_triangulacion.docx" download>ejemplo de triangulación</a>.</p>
 
   <h2>La matriz sociométrica</h2>
   <p>Es un cuadro de doble entrada. Las filas registran las elecciones que emite cada persona y las columnas, las que recibe (Rojas y Vivas i Elias, 2009). Sumando una columna se sabe cuántas veces fue elegida una persona; leyendo su fila, a quiénes eligió.</p>
@@ -1790,8 +2049,8 @@ function renderGuia() {
   <p>Cada persona se ubica en un aro según cuántas elecciones (o rechazos) recibe, del centro (4 o más) hacia afuera (0). En el de mutualidades se dibujan solo las elecciones recíprocas; en el de rechazos, quién rechaza a quién; en el de incongruencias, los pares en que una persona elige a otra y esta la rechaza.</p>
 
   <h2>Formatos de importación</h2>
-  <p><b>Plantilla de Excel.</b> Hojas Participantes, Criterios y Respuestas. En Respuestas cada fila es una persona en un criterio, con sus elecciones en las columnas Elección 1, Elección 2 y Elección 3.</p>
-  <p><b>Matriz clásica.</b> Primera fila con los códigos elegidos, primera columna con quien elige, y números en las celdas. Un archivo por criterio.</p>
+  <p><b>Plantilla de Excel.</b> Hojas Participantes, Criterios y Respuestas. En Respuestas cada fila es una persona en un criterio, con sus elecciones en las columnas Elección 1, Elección 2 y Elección 3. Los identificadores y las respuestas van uno debajo de otro desde la fila 2, sin dejar filas vacías.</p>
+  <p><b>Matriz clásica.</b> Primera fila con los identificadores de las personas elegidas, primera columna con quien elige, y números en las celdas. Un archivo por criterio.</p>
   <p><b>Tabla Código-Documento (ATLAS.ti, QualCoder).</b> Las columnas son los documentos (quien responde) y las filas, los códigos (persona mencionada). Elige "Las columnas" al importar. Si la hoja se llama Counts, se usa esa.</p>
 
   <h2>Referencias</h2>
@@ -1890,8 +2149,8 @@ function exportarPNG() {
 function guardarProyectoJSON() {
   descargarBlob(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }), 'proyecto_sociograma.json');
 }
-function nuevoProyecto() {
-  if (state.participantes.length && !confirm('¿Empezar un proyecto vacío? Si no guardaste el actual, se perderá.')) return;
+async function nuevoProyecto() {
+  if (state.participantes.length && !(await preguntar('¿Empezar un proyecto vacío? Si no guardaste el actual, se perderá.'))) return;
   state = estadoBase();
   critCaptura = null;
   tabActual = 'datos';
@@ -1901,7 +2160,7 @@ function nuevoProyecto() {
 function hojaAFilas(wb, nombre) {
   const n = wb.SheetNames.find(s => normaliza(s) === normaliza(nombre));
   if (!n) return null;
-  return XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: true });
+  return wb.hojas[n] || [];
 }
 function columnaIdx(header, ...nombres) {
   const h = header.map(normaliza);
@@ -1912,7 +2171,7 @@ function columnaIdx(header, ...nombres) {
   return -1;
 }
 
-function importarPlantilla(wb) {
+function importarPlantilla(wb, archivo = 'plantilla') {
   const nuevo = estadoBase();
   nuevo.ajustes = state.ajustes;
   nuevo.figuras = state.figuras;
@@ -1920,7 +2179,7 @@ function importarPlantilla(wb) {
   const fp = hojaAFilas(wb, 'Participantes') || [];
   if (fp.length) {
     const hd = fp[0];
-    const iC = columnaIdx(hd, 'codigo', 'código', 'participante');
+    const iC = columnaIdx(hd, 'identificador', 'codigo', 'código', 'participante');
     const iF = columnaIdx(hd, 'grupo', 'forma', 'genero', 'sexo');
     const iR = columnaIdx(hd, 'contesto', 'respondio');
     fp.slice(1).forEach(r => {
@@ -2001,8 +2260,20 @@ function importarPlantilla(wb) {
   }
   state = nuevo;
   critCaptura = null;
+  const nResp = state.criterios.reduce((t, c) => t + Object.keys(state.respuestas[c.id] || {}).length, 0);
+  const hojasLeidas = wb.SheetNames.join(', ');
+  if (!state.participantes.length) {
+    avisos.unshift('No se encontraron identificadores en la hoja Participantes (columna A, desde la fila 2) ni respuestas en la hoja Respuestas.');
+  }
+  informeImportacion = {
+    error: !state.participantes.length,
+    titulo: state.participantes.length ? `Se abrió "${archivo}"` : `"${archivo}" no tiene datos que cargar`,
+    lineas: [`Hojas encontradas: ${hojasLeidas}.`, `${state.participantes.length} participantes, ${state.criterios.length} criterios y ${nResp} filas de respuestas con al menos una elección.`],
+    avisos
+  };
+  tabActual = 'datos';
   render();
-  toast(avisos.length ? `Plantilla abierta con ${avisos.length} aviso(s). ${avisos.slice(0, 2).join(' ')}` : `Plantilla abierta. ${state.participantes.length} participantes y ${state.criterios.length} criterios.`, 6000);
+  toast(state.participantes.length ? 'Plantilla abierta. Revisa el resumen en la pestaña Datos.' : 'La plantilla no tiene datos. Revisa el resumen en la pestaña Datos.', 5000);
 }
 
 async function abrirArchivo(file) {
@@ -2015,17 +2286,24 @@ async function abrirArchivo(file) {
       toast('Proyecto abierto.');
       return;
     }
-    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    if (wb.SheetNames.some(s => normaliza(s) === 'respuestas')) {
-      if (state.participantes.length && !confirm('Abrir la plantilla reemplaza el proyecto actual. ¿Continuar?')) return;
-      importarPlantilla(wb);
+    const wb = await XL.leerArchivo(file);
+    if (esPlantilla(wb)) {
+      if (state.participantes.length && !(await preguntar('Abrir la plantilla reemplaza el proyecto actual. ¿Continuar?'))) return;
+      importarPlantilla(wb, file.name);
     } else {
       await importarMatrices([file]);
     }
   } catch (err) {
     console.error(err);
-    toast('No se pudo leer el archivo. Revisa que sea la plantilla, un proyecto .json o una matriz.', 5000);
+    informeImportacion = { error: true, titulo: `No se pudo leer "${file.name}"`, lineas: [err && err.message ? err.message : String(err)], avisos: ['Revisa que sea la plantilla de Excel (.xlsx), un proyecto .json o una matriz.'] };
+    tabActual = 'datos';
+    render();
+    toast('No se pudo leer el archivo. El detalle está en la pestaña Datos.', 5000);
   }
+}
+
+function esPlantilla(wb) {
+  return wb.SheetNames.some(s => ['respuestas', 'participantes'].includes(normaliza(s)));
 }
 
 async function importarMatrices(files) {
@@ -2033,9 +2311,14 @@ async function importarMatrices(files) {
   const polSel = document.getElementById('selPolImport').value;
   let n = 0;
   for (const file of files) {
-    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const wb = await XL.leerArchivo(file);
+    // a filled capture template picked here by mistake is opened as a template
+    if (esPlantilla(wb)) {
+      if (!state.participantes.length || (await preguntar('Este archivo es la plantilla de captura. ¿Abrirla como plantilla? Reemplaza el proyecto actual.'))) importarPlantilla(wb, file.name);
+      return;
+    }
     const hoja = wb.SheetNames.includes('Counts') ? 'Counts' : wb.SheetNames[0];
-    const filas = XLSX.utils.sheet_to_json(wb.Sheets[hoja], { header: 1, defval: 0 });
+    const filas = wb.hojas[hoja] || [];
     if (filas.length < 2) continue;
     const lower = normaliza(file.name);
     const tipo = polSel === 'auto' ? (/(neg|rechaz)/.test(lower) ? 'neg' : 'pos') : polSel;
@@ -2083,22 +2366,23 @@ async function importarMatrices(files) {
   state.participantes.sort((a, b) => compararIds(a.id, b.id));
   Object.keys(state.pos).forEach(k => { state.pos[k] = {}; });
   render();
+  informeImportacion = { error: !n, titulo: n ? `Se importaron ${n} matriz(ces) como criterios nuevos` : 'No se encontraron datos en los archivos', lineas: [`${state.participantes.length} participantes y ${state.criterios.length} criterios en el proyecto.`], avisos: [] };
   toast(n ? `Se importaron ${n} matriz(ces) como criterios nuevos.` : 'No se encontraron datos en los archivos.');
 }
 
 function exportarDatosPlantilla() {
   if (!state.participantes.length) { toast('No hay datos que exportar.'); return; }
-  const wb = XLSX.utils.book_new();
+  const wb = XL.nuevo();
   const inst = [
     ['Plantilla de captura sociométrica'],
     ['Exportada desde Sociograma APA. Puedes editarla y volver a abrirla con "Abrir plantilla o proyecto".'],
-    ['Participantes: un código por persona. Grupo (forma): etiqueta de la forma. Contestó el test: Sí o No.'],
+    ['Participantes: un identificador por persona. Grupo (forma): etiqueta de la forma. Contestó el test: Sí o No.'],
     ['Criterios: nombre, tipo (Positivo o Negativo), máximo de elecciones y la pregunta del test.'],
     ['Respuestas: una fila por persona y criterio, con las personas nombradas en orden en Elección 1, 2, 3.']
   ];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(inst), 'Instrucciones');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Código', 'Grupo (forma)', 'Contestó el test']].concat(state.participantes.map(p => [p.id, etiquetaForma(p.forma || 0), respondio(p) ? 'Sí' : 'No']))), 'Participantes');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Criterio', 'Tipo', 'Máximo de elecciones', 'Categoría', 'Pregunta']].concat(state.criterios.map(c => [c.nombre, c.tipo === 'pos' ? 'Positivo' : 'Negativo', c.max || 3, c.categoria || '', c.pregunta || '']))), 'Criterios');
+  XL.hoja(wb, inst, 'Instrucciones');
+  XL.hoja(wb, [['Identificador', 'Grupo (forma)', 'Contestó el test']].concat(state.participantes.map(p => [p.id, etiquetaForma(p.forma || 0), respondio(p) ? 'Sí' : 'No'])), 'Participantes');
+  XL.hoja(wb, [['Criterio', 'Tipo', 'Máximo de elecciones', 'Categoría', 'Pregunta']].concat(state.criterios.map(c => [c.nombre, c.tipo === 'pos' ? 'Positivo' : 'Negativo', c.max || 3, c.categoria || '', c.pregunta || ''])), 'Criterios');
   const maxK = Math.max(3, ...state.criterios.map(c => Math.max(c.max || 3, ...Object.values(state.respuestas[c.id] || {}).map(l => (l || []).length))));
   const conValores = state.criterios.some(c => Object.values(state.respuestas[c.id] || {}).some(l => (l || []).some(it => it && it.v != null)));
   const hd = ['Criterio', 'Quién elige'];
@@ -2115,14 +2399,14 @@ function exportarDatosPlantilla() {
       filas.push(f);
     });
   });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), 'Respuestas');
-  XLSX.writeFile(wb, 'datos_sociometricos.xlsx');
+  XL.hoja(wb, filas, 'Respuestas');
+  XL.guardar(wb, 'datos_sociometricos.xlsx');
 }
 
 function exportarTablasExcel() {
   if (!state.participantes.length) { toast('No hay datos.'); return; }
   calc = compute();
-  const wb = XLSX.utils.book_new();
+  const wb = XL.nuevo();
   const ids = calc.ids;
   const mat = [['Quien elige \\ Elegido'].concat(ids)];
   ids.forEach(a => {
@@ -2138,7 +2422,7 @@ function exportarTablasExcel() {
   if (calc.tieneNeg) { mat.push(['Rechazos (-)'].concat(ids.map(i => calc.P[i].recNegN))); mat.push(['Puntaje (-)'].concat(ids.map(i => calc.P[i].recNegPts))); }
   mat.push([]);
   mat.push([descripcionAlcance() + ' ' + descripcionPonderacion()]);
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mat), 'Matriz');
+  XL.hoja(wb, mat, 'Matriz');
   // one matrix per criterion with received totals
   const usados = new Set(['Matriz']);
   state.criterios.forEach(c => {
@@ -2156,33 +2440,33 @@ function exportarTablasExcel() {
     let k = 2;
     while (usados.has(nombre)) nombre = nombre.slice(0, 28) + '_' + k++;
     usados.add(nombre);
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(m), nombre);
+    XL.hoja(wb, m, nombre);
   });
   const ind = [['Participante', 'Forma', 'Respondió', 'Elecciones + recibidas', 'Puntaje +', 'Rechazos recibidos', 'Puntaje -', 'Elecciones + emitidas', 'Rechazos emitidos', 'Mutualidades +', 'Rechazos mutuos', 'Incongruencias', 'Alcance', 'Aro (+)', 'Aro (-)', 'Tipología']];
   calc.lista.forEach(p => ind.push([p.id, etiquetaForma(p.forma), p.respondio ? 'Sí' : 'No', p.recPosN, p.recPosPts, p.recNegN, p.recNegPts, p.emiPosN, p.emiNegN, p.mutPos, p.mutNeg, p.inc, p.alcance, aroDe(p.recPosN), aroDe(p.recNegN), p.tipos.join(', ')]));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ind), 'Indices');
+  XL.hoja(wb, ind, 'Indices');
   ['recPos', 'recNeg'].forEach(mk => {
     const m = METRICAS[mk];
-    const rows = [['Aro', m.label, 'Códigos', 'Total']];
+    const rows = [['Aro', m.label, 'Identificadores', 'Total']];
     RINGS.forEach(r => { const l = calc.lista.filter(p => aroDe(m.f(p)) === r); rows.push([r, r === '4+' ? '4 o más' : r, l.map(p => p.id).join(', ') || '-', l.length]); });
     rows.push(['Total', '', '', calc.lista.length]);
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), mk === 'recPos' ? 'Aros_elecciones' : 'Aros_rechazos');
+    XL.hoja(wb, rows, mk === 'recPos' ? 'Aros_elecciones' : 'Aros_rechazos');
   });
   const rel = [['Tipo', 'Persona A', 'Persona B', 'Detalle']];
   calc.mutPos.forEach(([a, b]) => rel.push(['Mutualidad positiva', a, b, 'Se eligen mutuamente']));
   calc.mutNeg.forEach(([a, b]) => rel.push(['Rechazo mutuo', a, b, 'Se rechazan mutuamente']));
   calc.incong.forEach(x => rel.push(['Incongruencia', x.elige, x.rechaza, `${x.elige} elige a ${x.rechaza}; ${x.rechaza} rechaza a ${x.elige}`]));
   calc.triangulos.forEach(t => rel.push(['Triángulo', t.join(', '), '', 'Tres personas que se eligen entre sí']));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rel), 'Relaciones');
+  XL.hoja(wb, rel, 'Relaciones');
   const g = calc.grupo;
   const gr = [['Indicador', 'Valor'], ['Participantes', g.N], ['Respondieron', g.R], ['Elecciones positivas', g.totPos], ['Rechazos', g.totNeg], ['Parejas recíprocas', g.M], ['Rechazos mutuos', g.MN], ['Incongruencias', g.I], ['Triángulos', calc.triangulos.length], ['Índice de cohesión', g.cohesion == null ? 'n/d' : Number(g.cohesion.toFixed(3))], ['Proporción de elecciones correspondidas', g.reciprocidad == null ? 'n/d' : Number(g.reciprocidad.toFixed(3))], [], ['Alcance', descripcionAlcance()], ['Ponderación', descripcionPonderacion()]];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gr), 'Grupo');
-  XLSX.writeFile(wb, 'tablas_sociometricas.xlsx');
+  XL.hoja(wb, gr, 'Grupo');
+  XL.guardar(wb, 'tablas_sociometricas.xlsx');
 }
 
 // --- example (fictional case, same as the files in ejemplos/) ---
-function cargarEjemplo() {
-  if (state.participantes.length && !confirm('¿Reemplazar el proyecto actual por el ejemplo?')) return;
+async function cargarEjemplo() {
+  if (state.participantes.length && !(await preguntar('¿Reemplazar el proyecto actual por el ejemplo?'))) return;
   const s = estadoBase();
   [['P1', 0, true], ['P2', 1, true], ['P3', 0, true], ['P4', 1, true], ['P5', 0, true], ['P6', 1, false]].forEach(([id, forma, resp]) => s.participantes.push({ id, forma, respondio: resp }));
   s.criterios = [
@@ -2228,7 +2512,15 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('inMatriz').addEventListener('change', async e => {
     const files = Array.from(e.target.files);
     e.target.value = '';
-    if (files.length) { try { await importarMatrices(files); } catch (err) { console.error(err); toast('No se pudo leer la matriz.'); } }
+    if (files.length) {
+      try { await importarMatrices(files); } catch (err) {
+        console.error(err);
+        informeImportacion = { error: true, titulo: 'No se pudo leer la matriz', lineas: [err && err.message ? err.message : String(err)], avisos: [] };
+        tabActual = 'datos';
+        render();
+        toast('No se pudo leer la matriz. El detalle está en la pestaña Datos.');
+      }
+    }
   });
 });
 </script>
