@@ -170,10 +170,7 @@
   <aside class="sidebar">
     <div class="box">
       <div class="box-title"><span class="num">1</span> Proyecto</div>
-      <div class="btn-row">
-        <button class="btn btn-light" onclick="cargarEjemplo()">Cargar ejemplo</button>
-        <button class="btn btn-light" onclick="nuevoProyecto()">Proyecto nuevo</button>
-      </div>
+      <button class="btn btn-light" style="width:100%;margin-bottom:6px;" onclick="nuevoProyecto()">Proyecto nuevo</button>
       <label class="file-label btn btn-primary" title="Plantilla de captura (.xlsx) o proyecto guardado (.json)">
         Abrir plantilla o proyecto
         <input type="file" id="inAbrir" accept=".xlsx,.json">
@@ -1793,7 +1790,7 @@ function renderFigura(fig) {
   const cont = document.getElementById('fig-' + fig);
   if (!cont) return;
   if (!state.participantes.length) {
-    cont.innerHTML = '<p style="color:#64748b;font-size:0.9rem;">Sin participantes. Empieza en la pestaña Datos o carga el ejemplo.</p>';
+    cont.innerHTML = '<p style="color:#64748b;font-size:0.9rem;">Sin participantes. Empieza en la pestaña Datos o abre una plantilla llenada.</p>';
     return;
   }
   const r = construirFigura(fig);
@@ -1855,7 +1852,7 @@ function renderDatos() {
       <ul class="sub" style="margin:0 0 4px 18px;padding:0;">
         <li>Captura aquí. Agrega participantes (A) y criterios (B) y luego anota las respuestas (C).</li>
         <li>Llena la plantilla de Excel (botón "Plantilla Excel") y ábrela con "Abrir plantilla o proyecto".</li>
-        <li>Para ver cómo funciona, usa "Cargar ejemplo", un caso ficticio de seis personas.</li>
+        <li>Para ver cómo funciona, descarga la <a href="ejemplos/3_captura/Captura_sociometrica_llenada.xlsx" download>captura de ejemplo</a> (un caso ficticio de seis personas) y ábrela con "Abrir plantilla o proyecto".</li>
       </ul></div>`;
   }
   h += `<div class="card"><h2><span class="num">A</span> Participantes</h2>
@@ -2083,11 +2080,11 @@ function renderGuia() {
   </ol>
   <p>Guarda tu avance con "Guardar (.json)". El navegador también recuerda el último proyecto en este equipo.</p>
   <p>Descargas. <a href="plantillas/Plantilla_captura_sociometrica.xlsx" download>Plantilla de captura (Excel)</a>, <a href="plantillas/Plantilla_captura_sociometrica_GoogleSheets.xlsx" download>versión para Google Sheets</a>, <a href="plantillas/Ejemplo_captura_sociometrica.xlsx" download>ejemplo llenado (Excel)</a> y <a href="plantillas/Plantilla_informe_sociometrico.docx" download>plantilla del informe con test modelo (Word)</a>. </p>
-  <p>Caso ficticio completo (el mismo que abre "Cargar ejemplo"). Tests llenados <a href="ejemplos/1_tests_sociometricos_llenados/Test_01_P1_llenado.docx" download>P1</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_02_P2_llenado.docx" download>P2</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_03_P3_llenado.docx" download>P3</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_04_P4_llenado.docx" download>P4</a> y <a href="ejemplos/1_tests_sociometricos_llenados/Test_05_P5_llenado.docx" download>P5</a>; <a href="ejemplos/2_identificadores/Tabla_de_correspondencia_CONFIDENCIAL.xlsx" download>tabla de correspondencia</a>; <a href="ejemplos/3_captura/Captura_sociometrica_llenada.xlsx" download>captura llenada</a>; <a href="ejemplos/4_concentrados/Tablas_concentradas.xlsx" download>tablas concentradas</a>.</p>
+  <p>Caso ficticio completo. Para verlo en la página, descarga la captura llenada o el <a href="ejemplos/4_concentrados/proyecto_ejemplo.json" download>proyecto de ejemplo (.json)</a> y ábrelo con "Abrir plantilla o proyecto". Tests llenados <a href="ejemplos/1_tests_sociometricos_llenados/Test_01_P1_llenado.docx" download>P1</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_02_P2_llenado.docx" download>P2</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_03_P3_llenado.docx" download>P3</a>, <a href="ejemplos/1_tests_sociometricos_llenados/Test_04_P4_llenado.docx" download>P4</a> y <a href="ejemplos/1_tests_sociometricos_llenados/Test_05_P5_llenado.docx" download>P5</a>; <a href="ejemplos/2_identificadores/Tabla_de_correspondencia_CONFIDENCIAL.xlsx" download>tabla de correspondencia</a>; <a href="ejemplos/3_captura/Captura_sociometrica_llenada.xlsx" download>captura llenada</a>; <a href="ejemplos/4_concentrados/Tablas_concentradas.xlsx" download>tablas concentradas</a>.</p>
 
   <h2>¿Y la entrevista semiestructurada?</h2>
   <p>Esta página y la plantilla de Excel son para el <b>test sociométrico</b>. La <b>entrevista semiestructurada</b> se transcribe y se analiza en <b>QualCoder</b>: se importan las transcripciones (con Seudonimización para cambiar nombres por identificadores), se codifican con las categorías de la guía y se recuperan los fragmentos. Después, sus hallazgos se contrastan con el sociograma en la tabla de triangulación de la plantilla de informe.</p>
-  <p>Ejemplo ficticio. <a href="ejemplos/6_entrevistas_semiestructuradas/Guia_entrevista_semiestructurada.docx" download>guía de entrevista</a>; transcripciones <a href="ejemplos/6_entrevistas_semiestructuradas/E1_coordinacion_general.docx" download>E1</a>, <a href="ejemplos/6_entrevistas_semiestructuradas/E2_coordinacion_turno.docx" download>E2</a> y <a href="ejemplos/6_entrevistas_semiestructuradas/E3_responsable_voluntariado.docx" download>E3</a>; libro de códigos en <a href="ejemplos/6_entrevistas_semiestructuradas/Libro_de_codigos_entrevista.xlsx" download>Excel</a> y en <a href="ejemplos/6_entrevistas_semiestructuradas/Libro_de_codigos_entrevista.qdc" download>formato REFI-QDA (.qdc)</a> para importar en QualCoder; <a href="ejemplos/6_entrevistas_semiestructuradas/Ejemplo_triangulacion.docx" download>ejemplo de triangulación</a>.</p>
+  <p>Ejemplo ficticio. <a href="ejemplos/6_entrevistas_semiestructuradas/Guia_entrevista_semiestructurada.docx" download>guía de entrevista</a>; transcripciones <a href="ejemplos/6_entrevistas_semiestructuradas/E1_coordinacion_general.docx" download>E1</a>, <a href="ejemplos/6_entrevistas_semiestructuradas/E2_coordinacion_turno.docx" download>E2</a>, <a href="ejemplos/6_entrevistas_semiestructuradas/E3_responsable_voluntariado.docx" download>E3</a>, <a href="ejemplos/6_entrevistas_semiestructuradas/E4_P1_cocina.docx" download>E4</a>, <a href="ejemplos/6_entrevistas_semiestructuradas/E5_P3_cocina.docx" download>E5</a>, <a href="ejemplos/6_entrevistas_semiestructuradas/E6_P4_almacen.docx" download>E6</a> y <a href="ejemplos/6_entrevistas_semiestructuradas/E7_P5_atencion.docx" download>E7</a> (E2 y E4 a E7 son las cinco personas que respondieron el test; E1 y E3 coordinan o supervisan desde fuera del equipo); libro de códigos en <a href="ejemplos/6_entrevistas_semiestructuradas/Libro_de_codigos_entrevista.xlsx" download>Excel</a> y en <a href="ejemplos/6_entrevistas_semiestructuradas/Libro_de_codigos_entrevista.qdc" download>formato REFI-QDA (.qdc)</a> para importar en QualCoder; <a href="ejemplos/6_entrevistas_semiestructuradas/Ejemplo_triangulacion.docx" download>ejemplo de triangulación</a>.</p>
 
   <h2>La matriz sociométrica</h2>
   <p>Es un cuadro de doble entrada. Las filas registran las elecciones que emite cada persona y las columnas, las que recibe (Rojas y Vivas i Elias, 2009). Sumando una columna se sabe cuántas veces fue elegida una persona; leyendo su fila, a quiénes eligió.</p>
@@ -2526,40 +2523,6 @@ function exportarTablasExcel() {
   const gr = [['Indicador', 'Valor'], ['Participantes', g.N], ['Respondieron', g.R], ['Elecciones positivas', g.totPos], ['Rechazos', g.totNeg], ['Parejas recíprocas', g.M], ['Rechazos mutuos', g.MN], ['Incongruencias', g.I], ['Triángulos', calc.triangulos.length], ['Índice de cohesión', g.cohesion == null ? 'n/d' : Number(g.cohesion.toFixed(3))], ['Proporción de elecciones correspondidas', g.reciprocidad == null ? 'n/d' : Number(g.reciprocidad.toFixed(3))], [], ['Alcance', descripcionAlcance()], ['Ponderación', descripcionPonderacion()]];
   XL.hoja(wb, gr, 'Grupo');
   XL.guardar(wb, 'tablas_sociometricas.xlsx');
-}
-
-// --- example (fictional case, same as the files in ejemplos/) ---
-async function cargarEjemplo() {
-  if (state.participantes.length && !(await preguntar('¿Reemplazar el proyecto actual por el ejemplo?'))) return;
-  const s = estadoBase();
-  [['P1', 0, true], ['P2', 1, true], ['P3', 0, true], ['P4', 1, true], ['P5', 0, true], ['P6', 1, false]].forEach(([id, forma, resp]) => s.participantes.push({ id, forma, respondio: resp }));
-  s.criterios = [
-    { id: 'c1', nombre: 'Comunicación', tipo: 'pos', max: 3, categoria: 'Comunicación', pregunta: '¿A quiénes elegirías para intercambiar información y coordinarte al realizar una tarea?' },
-    { id: 'c2', nombre: 'Atmósfera grupal', tipo: 'pos', max: 3, categoria: 'Atmósfera grupal', pregunta: '¿Con quiénes preferirías trabajar para sentirte en un ambiente de confianza y respeto?' },
-    { id: 'c3', nombre: 'Alianzas', tipo: 'pos', max: 3, categoria: 'Alianzas', pregunta: '¿A quiénes elegirías para formar un equipo cuando necesitas colaborar de manera cercana?' },
-    { id: 'c4', nombre: 'Liderazgo', tipo: 'pos', max: 3, categoria: 'Alianzas', pregunta: '¿A quiénes elegirías para coordinar una actividad del grupo?' },
-    { id: 'c5', nombre: 'Conflictos', tipo: 'neg', max: 3, categoria: 'Conflictos', pregunta: '¿Con quiénes consideras que sería más difícil llegar a acuerdos en una actividad conjunta?' },
-    { id: 'c6', nombre: 'Rechazo', tipo: 'neg', max: 3, categoria: 'Rechazo', pregunta: '¿Con quiénes preferirías no trabajar en una actividad conjunta?' }
-  ];
-  const datos = {
-    c1: { P1: 'P3 P2 P5', P2: 'P1 P6', P3: 'P1 P5 P2', P4: 'P2 P1', P5: 'P3 P1' },
-    c2: { P1: 'P5 P3', P2: 'P6 P1', P3: 'P5 P1', P4: 'P2', P5: 'P1 P3 P6' },
-    c3: { P1: 'P3 P5 P2', P2: 'P6 P1', P3: 'P1 P5', P4: 'P2 P3', P5: 'P3 P1' },
-    c4: { P1: 'P2 P3', P2: 'P1 P6', P3: 'P2 P1', P4: 'P2 P6', P5: 'P2 P1' },
-    c5: { P1: 'P4', P2: 'P4', P3: 'P4 P6', P4: 'P3', P5: '' },
-    c6: { P1: 'P4', P2: 'P4', P3: 'P6', P4: 'P3 P5', P5: 'P4' }
-  };
-  Object.keys(datos).forEach(c => {
-    s.respuestas[c] = {};
-    Object.keys(datos[c]).forEach(e => {
-      const l = datos[c][e].split(' ').filter(Boolean).map(d => ({ d, v: null }));
-      if (l.length) s.respuestas[c][e] = l;
-    });
-  });
-  state = s;
-  critCaptura = null;
-  render();
-  toast('Ejemplo cargado (caso ficticio del comedor comunitario).');
 }
 
 // --- init ---
