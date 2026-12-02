@@ -96,6 +96,11 @@
   .node { cursor: grab; }
   .node:active { cursor: grabbing; }
   .hint-bar { font-size: 0.76rem; color: var(--muted); margin: 0 auto 8px; max-width: 1180px; }
+  .desglose { font-size: 0.86rem; color: #334155; padding: 10px 14px; }
+  .desglose ul { margin: 6px 0 4px 18px; padding: 0; }
+  .desglose li { margin: 2px 0; }
+  #fig-matriz g.celda { cursor: pointer; }
+  #fig-matriz g.celda.sel rect { stroke: #7c3aed; stroke-width: 2; }
 
   /* Data entry */
   .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin: 0 auto 14px; max-width: 1180px; }
@@ -258,7 +263,7 @@
 
   <main class="workspace" id="workspace">
     <section class="tab-panel" id="panel-datos"></section>
-    <section class="tab-panel" id="panel-matriz"><div class="hint-bar">Filas, quien elige. Columnas, la persona elegida (Rojas y Vivas i Elias, 2009).</div><div class="sheet"><div class="fig-holder wide" id="fig-matriz"></div></div></section>
+    <section class="tab-panel" id="panel-matriz"><div class="hint-bar">Filas, quien elige. Columnas, la persona elegida (Rojas y Vivas i Elias, 2009). Haz clic en una celda para ver de qué respuestas sale su valor.</div><div class="card desglose" id="desgloseMatriz">Haz clic en una celda de la matriz para ver en qué criterios y en qué lugar se hizo cada elección.</div><div class="sheet"><div class="fig-holder wide" id="fig-matriz"></div></div></section>
     <section class="tab-panel" id="panel-elecciones"><div class="hint-bar">Arrastra los nodos para ordenar la figura. Doble clic cambia la forma.</div><div class="sheet"><div class="fig-holder" id="fig-elecciones"></div></div></section>
     <section class="tab-panel" id="panel-mutualidades"><div class="hint-bar">Cada nodo solo puede moverse dentro de su aro.</div><div class="sheet"><div class="fig-holder" id="fig-mutualidades"></div></div></section>
     <section class="tab-panel" id="panel-rechazos"><div class="hint-bar">Cada nodo solo puede moverse dentro de su aro.</div><div class="sheet"><div class="fig-holder" id="fig-rechazos"></div></div></section>
@@ -1024,8 +1029,35 @@ function textoCelda(cell, elegido) {
   return conCodigo ? `${elegido} (${t})` : t;
 }
 
+// --- matrix cell breakdown ---
+let desgloseCeldas = [];
+let celdaElegida = null;
+const DESGLOSE_VACIO = 'Haz clic en una celda de la matriz para ver en qué criterios y en qué lugar se hizo cada elección.';
+
+function lineasCelda(cell) {
+  return cell.det.map(d => `${d.crit}${d.tipo === 'neg' ? ' (negativo)' : ''}, ${d.orden}.ª elección: ${d.tipo === 'neg' ? '−' : '+'}${d.v}`);
+}
+
+function resumenCelda(de, a, cell) {
+  const tot = [cell.pos > 0 && `+${cell.pos}`, cell.neg > 0 && `−${cell.neg}`].filter(Boolean).join(' y ');
+  return `${de} eligió a ${a}\n${lineasCelda(cell).join('\n')}\nTotal ${tot}`;
+}
+
+function mostrarDesglose(k) {
+  const it = desgloseCeldas[k];
+  const box = document.getElementById('desgloseMatriz');
+  if (!it || !box) return;
+  document.querySelectorAll('#fig-matriz g.celda').forEach(g => g.classList.toggle('sel', g.dataset.k === String(k)));
+  const c = it.cell;
+  const tot = [c.pos > 0 && `positivo +${c.pos} (${c.posN} ${c.posN === 1 ? 'elección' : 'elecciones'})`, c.neg > 0 && `negativo −${c.neg} (${c.negN} ${c.negN === 1 ? 'elección' : 'elecciones'})`].filter(Boolean).join('; ');
+  celdaElegida = it.de + '\t' + it.a;
+  const pond = state.ajustes.ponderacion === 'orden' ? 'Cada elección vale según su lugar; con tres elecciones posibles, la 1.ª vale 3, la 2.ª vale 2 y la 3.ª vale 1.' : 'Cada elección vale 1.';
+  box.innerHTML = `<b>${esc(it.de)} eligió a ${esc(it.a)}</b><ul>${lineasCelda(c).map(l => `<li>${esc(l)}</li>`).join('')}</ul>Total ${tot}. ${pond}`;
+}
+
 function figMatriz() {
   const A = state.ajustes;
+  desgloseCeldas = [];
   const filas = A.soloRespondientes ? calc.lista.filter(p => p.respondio) : calc.lista;
   const cols = calc.lista;
   const fB = `bold 12.5px ${FONT_SERIF}`;
@@ -1089,8 +1121,10 @@ function figMatriz() {
       let bg = '#dbeafe', fg = '#1e3a8a';
       if (cell.pos > 0 && cell.neg > 0) { bg = '#fef3c7'; fg = '#92400e'; }
       else if (cell.neg > 0) { bg = '#fee2e2'; fg = '#991b1b'; }
+      const n = desgloseCeldas.push({ de: f.id, a: c.id, cell }) - 1;
+      s += `<g class="celda" data-k="${n}"><title>${esc(resumenCelda(f.id, c.id, cell))}</title>`;
       s += `<rect x="${x + 1}" y="${yy + 1}" width="${colW - 2}" height="${rowH - 2}" fill="${bg}"/>`;
-      s += `<text x="${x + colW / 2}" y="${yy + 16}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="12.5" font-weight="700" fill="${fg}">${esc(textoCelda(cell, c.id))}</text>`;
+      s += `<text x="${x + colW / 2}" y="${yy + 16}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="12.5" font-weight="700" fill="${fg}">${esc(textoCelda(cell, c.id))}</text></g>`;
     });
     extraCols.forEach((e, i) => {
       s += `<text x="${spanX2 + i * exW + exW / 2}" y="${yy + 16}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="12.5" fill="#000">${f.respondio ? e.f(calc.P[f.id]) : 'NR'}</text>`;
@@ -1750,6 +1784,12 @@ function renderFigura(fig) {
   cont.innerHTML = r.svg;
   const svg = cont.querySelector('svg');
   if (fig === 'matriz' || fig === 'indices') { svg.style.width = r.W + 'px'; svg.style.maxWidth = 'none'; }
+  if (fig === 'matriz') {
+    svg.querySelectorAll('g.celda').forEach(g => g.addEventListener('click', () => mostrarDesglose(+g.dataset.k)));
+    const k = desgloseCeldas.findIndex(it => it.de + '\t' + it.a === celdaElegida);
+    if (k >= 0) mostrarDesglose(k);
+    else { celdaElegida = null; document.getElementById('desgloseMatriz').textContent = DESGLOSE_VACIO; }
+  }
 }
 
 function cambiarTab(t) { tabActual = t; render(); document.getElementById('workspace').scrollTop = 0; }
