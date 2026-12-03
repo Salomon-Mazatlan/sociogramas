@@ -397,6 +397,7 @@
   "acomodo": "centro",
   "filtroFlechas": "ambas",
   "valoresFlechas": true,
+  "numNodo": "personas",
   "flechasSimples": false,
   "flechasRechazo": true,
   "metrica": {

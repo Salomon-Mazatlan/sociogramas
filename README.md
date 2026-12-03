@@ -26,9 +26,13 @@ Todo funciona en el navegador, sin conexión a internet y sin librerías externa
 ```
 index.html                                  La aplicación (un solo archivo)
 plantillas/Plantilla_captura_sociometrica.xlsx   Plantilla de captura vacía
+plantillas/Plantilla_captura_sociometrica_GoogleSheets.xlsx   Plantilla de captura para usar en Google Sheets
 plantillas/Ejemplo_captura_sociometrica.xlsx     La misma plantilla con datos ficticios
 plantillas/Plantilla_informe_sociometrico.docx   Estructura del informe y test modelo
+plantillas/Plantilla_guion_de_observacion.docx   Guion de observación paso a paso (en blanco)
 guia/Guia_de_uso_Sociograma_APA.pptx       Presentación con la guía de uso (Excel o QualCoder)
+guia/Ejercicio_triangulacion_e_informe.pptx   Presentación del ejercicio de triangulación
+guia/docente/                             Clave del ejercicio para el docente
 ejemplos/                                   Caso ficticio completo: tests, captura, figuras y entrevistas para QualCoder (ver ejemplos/LEEME.md)
 .nojekyll                                   Indica a GitHub Pages que publique los archivos tal cual
 ```
