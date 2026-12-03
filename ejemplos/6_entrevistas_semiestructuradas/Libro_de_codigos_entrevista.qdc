@@ -1,52 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CodeBook xmlns="urn:QDA-XML:codebook:1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:QDA-XML:codebook:1.0 Codebook.xsd" origin="Sociograma APA (ejemplo ficticio)">
   <Codes>
-    <Code guid="2ceaf03a-7cf7-49a6-a8c4-4c011c779b20" name="Organización grupal" isCodable="false" color="#9F529B">
-      <Description>Categoría de la guía de entrevista.</Description>
-      <Code guid="4dbac1f5-440c-48d6-a158-838f80878b97" name="Distribución de funciones" isCodable="true" color="#9F529B">
-        <Description>Cómo se reparten áreas, tareas y horarios.</Description>
+    <Code guid="bb4c010c-5c84-42d3-8901-b08a5d93abc8" name="Comunicación" isCodable="false" color="#1D4ED8">
+      <Description>Categoría igual al criterio del test sociométrico.</Description>
+      <Code guid="21ee76f3-685d-4aa1-9d22-c668947fb257" name="Medios de comunicación" isCodable="true" color="#1D4ED8">
+        <Description>Canales formales e informales para compartir información.</Description>
       </Code>
-      <Code guid="701b76ae-7d04-46e4-81ad-bb835d645cea" name="Coordinación entre áreas" isCodable="true" color="#9F529B">
+      <Code guid="c5ef7777-e445-40dd-805d-3756b65e06f1" name="Fallas de comunicación" isCodable="true" color="#1D4ED8">
+        <Description>Información que no llega a tiempo o se pierde.</Description>
+      </Code>
+      <Code guid="5b2325ce-ee08-4160-a3ab-df8dd37af354" name="Coordinación entre áreas" isCodable="true" color="#1D4ED8">
         <Description>Cómo se articulan las áreas y quién hace de enlace.</Description>
       </Code>
     </Code>
-    <Code guid="477ff028-09db-433b-a7e7-deaa7cb6f6a7" name="Participación y comunicación" isCodable="false" color="#1D4ED8">
-      <Description>Categoría de la guía de entrevista.</Description>
-      <Code guid="deef9009-2e9b-4a22-bc52-16e793ada9e6" name="Participación en las tareas" isCodable="true" color="#1D4ED8">
+    <Code guid="b74a90d6-7db4-45bf-9e93-6c898d8cbdfe" name="Atmósfera grupal" isCodable="false" color="#D97706">
+      <Description>Categoría igual al criterio del test sociométrico.</Description>
+      <Code guid="a26aead0-79df-40b9-9936-ad71dab59524" name="Participación en las tareas" isCodable="true" color="#D97706">
         <Description>Compromiso, iniciativa o retraimiento en las actividades.</Description>
       </Code>
-      <Code guid="e59315a4-f50c-431b-8eb3-1cdbc5ccafaf" name="Medios de comunicación" isCodable="true" color="#1D4ED8">
-        <Description>Canales formales e informales para compartir información.</Description>
-      </Code>
-      <Code guid="b3f0b7f9-81da-463f-860e-f02f537aafe2" name="Fallas de comunicación" isCodable="true" color="#1D4ED8">
-        <Description>Información que no llega a tiempo o se pierde.</Description>
-      </Code>
-    </Code>
-    <Code guid="c2384454-ba20-48b5-9d7f-c6070e0e33e0" name="Interacción y colaboración grupal" isCodable="false" color="#15803D">
-      <Description>Categoría de la guía de entrevista.</Description>
-      <Code guid="030bf168-41a5-45a0-b9ea-b96f7430bc72" name="Afinidad y alianzas" isCodable="true" color="#15803D">
-        <Description>Subgrupos y personas que se buscan para trabajar o convivir.</Description>
-      </Code>
-      <Code guid="9f2250f2-ca63-47ad-924b-aa37e0593aae" name="Liderazgo reconocido" isCodable="true" color="#15803D">
-        <Description>Personas a quienes el grupo sigue o reconoce como guía.</Description>
-      </Code>
-      <Code guid="123981cd-802d-4320-a12d-7253a638b3c8" name="Distanciamiento" isCodable="true" color="#15803D">
-        <Description>Poca cercanía, aislamiento o retiro de alguien del grupo.</Description>
-      </Code>
-      <Code guid="789d7aa4-4e4c-4b09-9d79-8aef9efb9393" name="Factores de colaboración" isCodable="true" color="#15803D">
+      <Code guid="aae122d0-e01c-4b37-a79f-11b9df319fb8" name="Factores de colaboración" isCodable="true" color="#D97706">
         <Description>Lo que favorece trabajar juntos.</Description>
       </Code>
+      <Code guid="aeed172f-df51-4933-a062-98d61e870793" name="Reconocimiento del trabajo" isCodable="true" color="#D97706">
+        <Description>Agradecimiento o reconocimiento del esfuerzo, o su ausencia. Emergente.</Description>
+      </Code>
     </Code>
-    <Code guid="92d64035-a72a-4dc6-9d9d-0770933900cd" name="Acuerdos y desacuerdos" isCodable="false" color="#DC2626">
-      <Description>Categoría de la guía de entrevista.</Description>
-      <Code guid="7a49c90d-62a8-4bbf-b0f9-e9ceab0d9a4b" name="Toma de acuerdos" isCodable="true" color="#DC2626">
+    <Code guid="0d736a84-4bf2-41fe-8d2f-121da91ca576" name="Alianzas" isCodable="false" color="#15803D">
+      <Description>Categoría igual al criterio del test sociométrico.</Description>
+      <Code guid="664d0c74-a7ed-4269-88aa-8622685eb0ae" name="Afinidad y subgrupos" isCodable="true" color="#15803D">
+        <Description>Personas que se buscan para trabajar o convivir; subgrupos.</Description>
+      </Code>
+    </Code>
+    <Code guid="3d5a7cd9-0b5e-404e-a490-bb43a8ba5351" name="Liderazgo" isCodable="false" color="#9F529B">
+      <Description>Categoría igual al criterio del test sociométrico.</Description>
+      <Code guid="6ca45a69-bf5a-4fdc-a38d-44103525c9ea" name="Liderazgo reconocido" isCodable="true" color="#9F529B">
+        <Description>Personas a quienes el grupo sigue o reconoce como guía.</Description>
+      </Code>
+      <Code guid="f6d44739-66ad-4588-8d1c-a1e8aae10de0" name="Toma de acuerdos" isCodable="true" color="#9F529B">
         <Description>Espacios y formas de decidir.</Description>
       </Code>
-      <Code guid="ed00befd-67e9-4854-a776-4e5a5da81088" name="Desacuerdos" isCodable="true" color="#DC2626">
+      <Code guid="edc917c2-5c2e-4a7c-9944-9c6eb6bf58a4" name="Distribución de funciones" isCodable="true" color="#9F529B">
+        <Description>Cómo se reparten áreas, tareas y horarios.</Description>
+      </Code>
+    </Code>
+    <Code guid="9d60b51c-2d17-4b5c-a862-068909d85bbe" name="Conflictos" isCodable="false" color="#DC2626">
+      <Description>Categoría igual al criterio del test sociométrico.</Description>
+      <Code guid="3add53d4-e9f2-4259-9da8-5b2751034a85" name="Desacuerdos" isCodable="true" color="#DC2626">
         <Description>Diferencias, roces o tensiones entre personas o áreas.</Description>
       </Code>
-      <Code guid="afa22ef8-2498-45b9-b3e2-4e5fa5420c20" name="Manejo del conflicto" isCodable="true" color="#DC2626">
+      <Code guid="6fbe292d-36a4-4c5f-9f0a-9bb82152f08d" name="Manejo del conflicto" isCodable="true" color="#DC2626">
         <Description>Cómo se atienden y resuelven las diferencias.</Description>
+      </Code>
+    </Code>
+    <Code guid="e75f194b-0c0c-43a5-a8c3-3d56a9acea56" name="Rechazo" isCodable="false" color="#6B7280">
+      <Description>Categoría igual al criterio del test sociométrico.</Description>
+      <Code guid="e8b94156-0886-445f-873f-2a169316fc43" name="Distanciamiento" isCodable="true" color="#6B7280">
+        <Description>Poca cercanía, aislamiento o retiro de alguien del grupo.</Description>
+      </Code>
+      <Code guid="12aac0a2-6354-467c-9bb1-408aedce53c2" name="Ubicación del almacén" isCodable="true" color="#6B7280">
+        <Description>Distancia física del almacén y su efecto en la información o la convivencia. Emergente.</Description>
       </Code>
     </Code>
   </Codes>
