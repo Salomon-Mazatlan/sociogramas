@@ -25,11 +25,6 @@
    "id": "P5",
    "forma": 0,
    "respondio": true
-  },
-  {
-   "id": "P6",
-   "forma": 1,
-   "respondio": false
   }
  ],
  "criterios": [
@@ -63,7 +58,7 @@
    "tipo": "pos",
    "max": 3,
    "pregunta": "¿A quiénes elegirías para coordinar una actividad del grupo?",
-   "categoria": "Alianzas"
+   "categoria": "Liderazgo"
   },
   {
    "id": "c5",
@@ -101,10 +96,6 @@
    "P2": [
     {
      "d": "P1",
-     "v": null
-    },
-    {
-     "d": "P6",
      "v": null
     }
    ],
@@ -156,10 +147,6 @@
    ],
    "P2": [
     {
-     "d": "P6",
-     "v": null
-    },
-    {
      "d": "P1",
      "v": null
     }
@@ -188,10 +175,6 @@
     {
      "d": "P3",
      "v": null
-    },
-    {
-     "d": "P6",
-     "v": null
     }
    ]
   },
@@ -211,10 +194,6 @@
     }
    ],
    "P2": [
-    {
-     "d": "P6",
-     "v": null
-    },
     {
      "d": "P1",
      "v": null
@@ -266,10 +245,6 @@
     {
      "d": "P1",
      "v": null
-    },
-    {
-     "d": "P6",
-     "v": null
     }
    ],
    "P3": [
@@ -288,7 +263,7 @@
      "v": null
     },
     {
-     "d": "P6",
+     "d": "P1",
      "v": null
     }
    ],
@@ -320,10 +295,6 @@
     {
      "d": "P4",
      "v": null
-    },
-    {
-     "d": "P6",
-     "v": null
     }
    ],
    "P4": [
@@ -348,7 +319,7 @@
    ],
    "P3": [
     {
-     "d": "P6",
+     "d": "P4",
      "v": null
     }
    ],
@@ -440,6 +411,12 @@
   "indices": {
    "num": "Tabla 4",
    "titulo": "Índices sociométricos por participante",
+   "nota": "",
+   "notaManual": false
+  },
+  "grupo": {
+   "num": "Tabla 5",
+   "titulo": "Indicadores sociométricos del grupo",
    "nota": "",
    "notaManual": false
   }
